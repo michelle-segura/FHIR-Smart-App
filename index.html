@@ -791,7 +791,7 @@
         focalDevice: [{ manipulated: { reference: "Device/demo-implant-1" } }]
       };
 
-      // Simplified device entry included in the Patient Summary (type and name only)
+      // Simplified device entry included in the Patient Summary (name and type only)
       var summaryOnlyDemoDevice = {
         resourceType: "Device",
         id: "demo-implant-1",
@@ -801,9 +801,9 @@
           coding: [{
             system: "http://snomed.info/sct",
             code: "14106009",
-            display: "Cardiac pacemaker"
+            display: "Azure XT DR MRI SureScan Pacemaker — Dual-chamber cardiac pacemaker"
           }],
-          text: "Azure XT DR MRI SureScan Pacemaker - Dual-chamber cardiac pacemaker"
+          text: "Azure XT DR MRI SureScan Pacemaker — Dual-chamber cardiac pacemaker"
         },
         patient: { reference: "Patient/" + summaryData.patient.id }
       };
@@ -1405,6 +1405,12 @@
       var deviceUseEntries = [];
 
       (data.devices || []).forEach(function (item) {
+        var device = JSON.parse(JSON.stringify(item));
+        if (device.patient && device.patient.reference
+          && device.patient.reference.indexOf("Patient/") === 0) {
+          device.patient.reference = patientEntry.fullUrl;
+        }
+
         var deviceName = (device.deviceName && device.deviceName[0] && device.deviceName[0].name) || "";
         var deviceType = (device.type && (device.type.text || (device.type.coding && device.type.coding[0] && device.type.coding[0].display))) || "";
         var labelText = (deviceName && deviceType && deviceType.indexOf(deviceName) === -1)
