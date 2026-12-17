@@ -282,62 +282,177 @@
       font-size: 0.9rem;
     }
 
-    /* Simulated Implant Card modal */
+    /* Realistic Simulated Implant Card modal */
     dialog#implant-card-modal {
-      width: min(94vw, 34rem);
+      width: min(94vw, 38rem);
       padding: 0;
       border: 0;
       border-radius: 1rem;
-      box-shadow: 0 20px 50px rgb(15 30 48 / 30%);
+      box-shadow: 0 24px 60px rgb(15 30 48 / 38%);
       background: transparent;
     }
 
     dialog#implant-card-modal::backdrop {
-      background: rgb(15 30 48 / 50%);
+      background: rgb(15 30 48 / 55%);
+      backdrop-filter: blur(2px);
     }
 
     .wallet-card {
       background: #fff;
-      border: 2px solid #155b91;
+      border: 2px solid #0f4570;
       border-radius: 1rem;
       overflow: hidden;
+      font-size: 0.9rem;
     }
 
     .wallet-card-top {
-      background: #155b91;
+      background: linear-gradient(135deg, #0f4570 0%, #1b6ca8 100%);
       color: #fff;
-      padding: 1rem 1.25rem;
+      padding: 0.95rem 1.25rem;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 1rem;
     }
 
+    .wallet-card-top-left {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .wallet-cross {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 2.1rem;
+      height: 2.1rem;
+      border-radius: 0.45rem;
+      background: rgb(255 255 255 / 18%);
+      font-weight: 900;
+      font-size: 1.2rem;
+      line-height: 1;
+    }
+
     .wallet-card-top h3 {
       margin: 0;
-      font-size: 1.05rem;
-      letter-spacing: -0.01em;
+      font-size: 1.02rem;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
     }
 
     .wallet-card-top p {
-      margin: 0.15rem 0 0;
+      margin: 0.1rem 0 0;
+      font-size: 0.75rem;
+      opacity: 0.9;
+    }
+
+    .wallet-mri-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.6rem 1.25rem;
+      border-bottom: 1px solid #dce4ec;
+      background: #f5f8fb;
+      font-size: 0.82rem;
+    }
+
+    .mri-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.22rem 0.65rem;
+      border-radius: 0.35rem;
+      font-weight: 800;
       font-size: 0.78rem;
-      opacity: 0.88;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      background: #e2e8f0;
+      color: #334155;
+    }
+
+    .mri-pill.conditional {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #f59e0b;
+    }
+
+    .mri-pill.safe {
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #22c55e;
+    }
+
+    .mri-pill.unsafe {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #ef4444;
     }
 
     .wallet-card-body {
-      padding: 1.2rem 1.25rem;
+      padding: 1.15rem 1.25rem;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 1.15rem;
+      align-items: start;
     }
 
     .wallet-card-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0.85rem 1rem;
+      gap: 0.72rem 1rem;
       margin: 0;
     }
 
     .wallet-card-grid .full {
       grid-column: 1 / -1;
+    }
+
+    .wallet-card-grid dt {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #64748b;
+      font-weight: 700;
+    }
+
+    .wallet-card-grid dd {
+      font-size: 0.88rem;
+      margin: 0.1rem 0 0;
+      font-weight: 650;
+      color: #0f172a;
+    }
+
+    .wallet-mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.8rem !important;
+      letter-spacing: 0.02em;
+    }
+
+    .wallet-qr-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0.65rem;
+      border: 1px solid #d5e1ec;
+      border-radius: 0.6rem;
+      background: #fff;
+      text-align: center;
+    }
+
+    #card-qr img, #card-qr canvas {
+      display: block;
+    }
+
+    .wallet-qr-label {
+      margin: 0.45rem 0 0;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #475569;
+      max-width: 120px;
     }
 
     .wallet-card-footer {
@@ -346,18 +461,28 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 0.65rem;
-      padding: 0.85rem 1.25rem;
+      padding: 0.75rem 1.25rem;
       background: #f3f6fa;
       border-top: 1px solid #dce4ec;
     }
 
     .wallet-note {
-      font-size: 0.78rem;
-      color: #637487;
+      font-size: 0.75rem;
+      color: #526579;
       margin: 0;
     }
 
     [hidden] { display: none !important; }
+
+    @media (max-width: 560px) {
+      .wallet-card-body {
+        grid-template-columns: 1fr;
+      }
+      .wallet-qr-box {
+        width: fit-content;
+        margin: 0 auto;
+      }
+    }
 
     @media (max-width: 520px) {
       body { padding: 1.35rem 0.7rem; }
@@ -448,26 +573,43 @@
   <dialog id="implant-card-modal" aria-labelledby="modal-card-title">
     <div class="wallet-card">
       <div class="wallet-card-top">
-        <div>
-          <h3 id="modal-card-title">Medical Implant Identification Card</h3>
-          <p id="modal-card-subtitle">Simulated digital implant card (sandbox demo)</p>
+        <div class="wallet-card-top-left">
+          <span class="wallet-cross" aria-hidden="true">+</span>
+          <div>
+            <h3 id="modal-card-title">Medical Implant ID Card</h3>
+            <p id="modal-card-subtitle">Keep this card with you at all times · Sandbox Demo</p>
+          </div>
         </div>
         <button class="button secondary" id="close-implant-card" type="button">Close</button>
       </div>
+
+      <div class="wallet-mri-bar">
+        <span><strong>MRI Safety Status:</strong> <span id="card-mri-text">Not recorded</span></span>
+        <span id="card-mri-pill" class="mri-pill">Not recorded</span>
+      </div>
+
       <div class="wallet-card-body">
         <dl class="wallet-card-grid">
-          <div class="full"><dt>Patient name</dt><dd id="card-patient-name">Not recorded</dd></div>
-          <div class="full"><dt>Device make / name</dt><dd id="card-make">Not recorded</dd></div>
+          <div><dt>Patient name</dt><dd id="card-patient-name">Not recorded</dd></div>
+          <div><dt>Date of birth</dt><dd id="card-patient-dob">Not recorded</dd></div>
+          <div class="full"><dt>Device name & type</dt><dd id="card-make">Not recorded</dd></div>
           <div><dt>Manufacturer</dt><dd id="card-manufacturer">Not recorded</dd></div>
           <div><dt>Model number</dt><dd id="card-model">Not recorded</dd></div>
-          <div><dt>Serial number</dt><dd id="card-serial">Not recorded</dd></div>
-          <div><dt>Date placed</dt><dd id="card-date">Not recorded</dd></div>
-          <div><dt>Placing physician</dt><dd id="card-physician">Not recorded</dd></div>
+          <div><dt>Serial number</dt><dd id="card-serial" class="wallet-mono">Not recorded</dd></div>
+          <div><dt>Date implanted</dt><dd id="card-date">Not recorded</dd></div>
+          <div class="full"><dt>UDI (Unique Device Identifier)</dt><dd id="card-udi" class="wallet-mono">Not recorded</dd></div>
+          <div><dt>Implanting physician</dt><dd id="card-physician">Not recorded</dd></div>
           <div><dt>Body location</dt><dd id="card-location">Not recorded</dd></div>
         </dl>
+
+        <div class="wallet-qr-box">
+          <div id="card-qr" aria-label="QR code for this implant card"></div>
+          <p class="wallet-qr-label">Scan for implant card details</p>
+        </div>
       </div>
+
       <div class="wallet-card-footer">
-        <p class="wallet-note">Demo simulation only — verify official labeling with the manufacturer.</p>
+        <p class="wallet-note">Simulated card only — verify official labeling with the manufacturer.</p>
         <button class="button secondary" id="print-implant-card" type="button">Print card</button>
       </div>
     </div>
@@ -547,7 +689,8 @@
     document.getElementById("load-demo-implant").addEventListener("click", function () {
       if (!summaryData) return;
 
-      var demoDevice = {
+      // Full synthetic record for on-screen card + realistic simulated wallet card modal
+      var fullDemoDevice = {
         resourceType: "Device",
         id: "demo-implant-1",
         status: "active",
@@ -555,7 +698,9 @@
         deviceName: [{ name: "Azure XT DR MRI SureScan Pacemaker", type: "user-friendly-name" }],
         modelNumber: "W1DR01",
         serialNumber: "DEMO-SN-884210",
+        udiCarrier: [{ carrierHRF: "(01)00763000123456(17)300614(21)DEMO884210" }],
         type: { text: "Dual-chamber cardiac pacemaker" },
+        safety: [{ text: "MR Conditional (1.5T / 3.0T)" }],
         note: [{ text: "Implanted in left pectoral pocket. Synthetic demo record." }],
         patient: { reference: "Patient/" + summaryData.patient.id }
       };
@@ -570,10 +715,20 @@
         focalDevice: [{ manipulated: { reference: "Device/demo-implant-1" } }]
       };
 
-      summaryData.devices = [demoDevice];
+      // Simplified device entry included in the Patient Summary (type and name only)
+      var summaryOnlyDemoDevice = {
+        resourceType: "Device",
+        id: "demo-implant-1",
+        status: "active",
+        deviceName: [{ name: "Azure XT DR MRI SureScan Pacemaker", type: "user-friendly-name" }],
+        type: { text: "Dual-chamber cardiac pacemaker" },
+        patient: { reference: "Patient/" + summaryData.patient.id }
+      };
+
+      summaryData.devices = [summaryOnlyDemoDevice];
       summaryData.procedures = [demoProcedure];
       document.getElementById("load-demo-implant").hidden = true;
-      showDevices(summaryData.devices, summaryData.procedures, true);
+      showDevices([fullDemoDevice], [demoProcedure], true);
     });
 
     document.getElementById("share").addEventListener("click", function () {
@@ -658,15 +813,68 @@
     }
 
     function openSimulatedImplantCard(details) {
-      document.getElementById("card-patient-name").textContent =
-        summaryData && summaryData.patient ? formatName(summaryData.patient) : "Not recorded";
-      document.getElementById("card-make").textContent = details.make;
+      var patientName = summaryData && summaryData.patient ? formatName(summaryData.patient) : "Not recorded";
+      var patientDob = summaryData && summaryData.patient && summaryData.patient.birthDate
+        ? summaryData.patient.birthDate
+        : "Not recorded";
+
+      document.getElementById("card-patient-name").textContent = patientName;
+      document.getElementById("card-patient-dob").textContent = patientDob;
+      document.getElementById("card-make").textContent = details.type && details.type !== "Not recorded"
+        ? details.make + " (" + details.type + ")"
+        : details.make;
       document.getElementById("card-manufacturer").textContent = details.manufacturer;
       document.getElementById("card-model").textContent = details.model;
       document.getElementById("card-serial").textContent = details.serialNumber;
       document.getElementById("card-date").textContent = details.datePlaced;
+      document.getElementById("card-udi").textContent = details.udi;
       document.getElementById("card-physician").textContent = details.physician;
       document.getElementById("card-location").textContent = details.bodySite;
+
+      var mriText = document.getElementById("card-mri-text");
+      var mriPill = document.getElementById("card-mri-pill");
+      mriText.textContent = details.mriStatus;
+      mriPill.className = "mri-pill";
+
+      var lowerMri = details.mriStatus.toLowerCase();
+      if (lowerMri.indexOf("conditional") !== -1) {
+        mriPill.textContent = "MR Conditional";
+        mriPill.classList.add("conditional");
+      } else if (lowerMri.indexOf("unsafe") !== -1) {
+        mriPill.textContent = "MR Unsafe";
+        mriPill.classList.add("unsafe");
+      } else if (lowerMri.indexOf("safe") !== -1) {
+        mriPill.textContent = "MR Safe";
+        mriPill.classList.add("safe");
+      } else {
+        mriPill.textContent = "Unverified";
+      }
+
+      // Generate QR code specifically for this implant card
+      var qrPayload = [
+        "MEDICAL IMPLANT CARD (DEMO)",
+        "Patient: " + patientName,
+        "DOB: " + patientDob,
+        "Device: " + details.make,
+        "Type: " + details.type,
+        "Manufacturer: " + details.manufacturer,
+        "Model: " + details.model,
+        "Serial: " + details.serialNumber,
+        "UDI: " + details.udi,
+        "MRI Status: " + details.mriStatus,
+        "Date Placed: " + details.datePlaced,
+        "Body Site: " + details.bodySite,
+        "Physician: " + details.physician
+      ].join("\n");
+
+      var cardQrHolder = document.getElementById("card-qr");
+      cardQrHolder.textContent = "";
+      new QRCode(cardQrHolder, {
+        text: qrPayload,
+        width: 118,
+        height: 118,
+        correctLevel: QRCode.CorrectLevel.L
+      });
 
       var modal = document.getElementById("implant-card-modal");
       if (typeof modal.showModal === "function") {
@@ -759,13 +967,32 @@
       var make = "Not recorded";
       if (Array.isArray(device.deviceName) && device.deviceName.length) {
         make = device.deviceName[0].name || make;
-      } else if (device.type && (device.type.text || (device.type.coding && device.type.coding[0]))) {
-        make = device.type.text || device.type.coding[0].display || make;
+      }
+
+      var type = "Not recorded";
+      if (device.type && (device.type.text || (device.type.coding && device.type.coding[0]))) {
+        type = device.type.text || device.type.coding[0].display || type;
+      }
+
+      if (make === "Not recorded" && type !== "Not recorded") {
+        make = type;
       }
 
       var manufacturer = device.manufacturer || "Not recorded";
       var model = device.modelNumber || "Not recorded";
       var serialNumber = device.serialNumber || "Not recorded";
+      var udi = "Not recorded";
+      if (Array.isArray(device.udiCarrier) && device.udiCarrier[0]) {
+        udi = device.udiCarrier[0].carrierHRF || device.udiCarrier[0].deviceIdentifier || udi;
+      }
+
+      var mriStatus = "Not recorded";
+      if (Array.isArray(device.safety) && device.safety[0]) {
+        mriStatus = device.safety[0].text
+          || (device.safety[0].coding && device.safety[0].coding[0] && device.safety[0].coding[0].display)
+          || mriStatus;
+      }
+
       var bodySite = "Not recorded";
       var datePlaced = device.manufactureDate ? formatDate(device.manufactureDate) : "Not recorded";
       var physician = "Not recorded";
@@ -796,9 +1023,12 @@
 
       return {
         make: make,
+        type: type,
         manufacturer: manufacturer,
         model: model,
         serialNumber: serialNumber,
+        udi: udi,
+        mriStatus: mriStatus,
         datePlaced: datePlaced,
         physician: physician,
         bodySite: bodySite
