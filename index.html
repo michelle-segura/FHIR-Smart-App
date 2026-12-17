@@ -284,7 +284,7 @@
 
     /* Realistic Simulated Implant Card modal */
     dialog#implant-card-modal {
-      width: min(94vw, 38rem);
+      width: min(94vw, 42rem);
       padding: 0;
       border: 0;
       border-radius: 1rem;
@@ -434,25 +434,35 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 0.65rem;
+      padding: 0.75rem;
       border: 1px solid #d5e1ec;
       border-radius: 0.6rem;
       background: #fff;
       text-align: center;
     }
 
+    #card-qr {
+      width: 196px;
+      height: 196px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
     #card-qr img, #card-qr canvas {
       display: block;
+      width: 196px !important;
+      height: 196px !important;
     }
 
     .wallet-qr-label {
-      margin: 0.45rem 0 0;
-      font-size: 0.68rem;
+      margin: 0.5rem 0 0;
+      font-size: 0.7rem;
       font-weight: 700;
       letter-spacing: 0.04em;
       text-transform: uppercase;
       color: #475569;
-      max-width: 120px;
+      max-width: 196px;
     }
 
     .wallet-card-footer {
@@ -472,9 +482,52 @@
       margin: 0;
     }
 
+    /* Clean standalone printable view when opened via QR code */
+    body.print-card-only main {
+      display: none !important;
+    }
+
+    body.print-card-only dialog#implant-card-modal {
+      position: static;
+      display: block;
+      margin: 1.5rem auto;
+      width: min(96vw, 42rem);
+      box-shadow: none;
+    }
+
+    body.print-card-only dialog#implant-card-modal::backdrop {
+      display: none;
+    }
+
+    body.print-card-only #close-implant-card {
+      display: none;
+    }
+
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      dialog#implant-card-modal,
+      dialog#implant-card-modal * {
+        visibility: visible;
+      }
+      dialog#implant-card-modal {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        max-width: 100%;
+        margin: 0;
+        box-shadow: none;
+      }
+      .wallet-card-footer button,
+      #close-implant-card {
+        display: none !important;
+      }
+    }
+
     [hidden] { display: none !important; }
 
-    @media (max-width: 560px) {
+    @media (max-width: 600px) {
       .wallet-card-body {
         grid-template-columns: 1fr;
       }
@@ -604,7 +657,7 @@
 
         <div class="wallet-qr-box">
           <div id="card-qr" aria-label="QR code for this implant card"></div>
-          <p class="wallet-qr-label">Scan for implant card details</p>
+          <p class="wallet-qr-label">Scan for printable implant card</p>
         </div>
       </div>
 
@@ -618,21 +671,22 @@
   <script>
     var params = new URLSearchParams(location.search);
     var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
-    // If another device opens a shared Implant Card link (#card=...), show the card immediately.
+    var summaryData = null;
+
+    // If another device opens a shared Implant Card QR link (#card=...), show the printable card directly.
     if (location.hash && location.hash.indexOf("#card=") === 0) {
       try {
         var encodedCard = location.hash.slice(6);
         var jsonStr = decodeURIComponent(escape(atob(encodedCard.replace(/-/g, "+").replace(/_/g, "/"))));
         var sharedCard = JSON.parse(jsonStr);
         window.addEventListener("DOMContentLoaded", function () {
-          document.getElementById("signed-out").hidden = true;
+          document.body.classList.add("print-card-only");
           openSimulatedImplantCard(sharedCard, sharedCard.patientName, sharedCard.patientDob);
         });
       } catch (e) {
         console.error("Could not read shared implant card link:", e);
       }
     }
-    var summaryData = null;
 
     var MANUFACTURER_URLS = {
       "medtronic": "https://www.medtronic.com",
@@ -645,46 +699,48 @@
       "zimmer biomet": "https://www.zimmerbiomet.com"
     };
 
-    FHIR.oauth2.ready()
-      .then(function (client) {
-        document.getElementById("signed-out").hidden = true;
-        document.getElementById("loading").hidden = false;
+    if (!(location.hash && location.hash.indexOf("#card=") === 0)) {
+      FHIR.oauth2.ready()
+        .then(function (client) {
+          document.getElementById("signed-out").hidden = true;
+          document.getElementById("loading").hidden = false;
 
-        return client.patient.read().then(function (patient) {
-          showPatient(patient);
+          return client.patient.read().then(function (patient) {
+            showPatient(patient);
+            document.getElementById("loading").hidden = true;
+            document.getElementById("record").hidden = false;
+
+            summaryData = { patient: patient, observations: [], devices: [], procedures: [] };
+
+            var obsPromise = loadObservations(client, client.patient.id)
+              .then(function (observations) {
+                summaryData.observations = observations;
+                showObservations(observations);
+              })
+              .catch(showObservationError);
+
+            var devicePromise = Promise.all([
+              loadDevices(client, client.patient.id),
+              loadProcedures(client, client.patient.id).catch(function () { return []; })
+            ])
+              .then(function (results) {
+                summaryData.devices = results[0];
+                summaryData.procedures = results[1];
+                showDevices(summaryData.devices, summaryData.procedures, false);
+              })
+              .catch(function (error) {
+                showDeviceError(error);
+                document.getElementById("load-demo-implant").hidden = false;
+              });
+
+            return Promise.all([obsPromise, devicePromise]);
+          });
+        })
+        .catch(function (error) {
           document.getElementById("loading").hidden = true;
-          document.getElementById("record").hidden = false;
-
-          summaryData = { patient: patient, observations: [], devices: [], procedures: [] };
-
-          var obsPromise = loadObservations(client, client.patient.id)
-            .then(function (observations) {
-              summaryData.observations = observations;
-              showObservations(observations);
-            })
-            .catch(showObservationError);
-
-          var devicePromise = Promise.all([
-            loadDevices(client, client.patient.id),
-            loadProcedures(client, client.patient.id).catch(function () { return []; })
-          ])
-            .then(function (results) {
-              summaryData.devices = results[0];
-              summaryData.procedures = results[1];
-              showDevices(summaryData.devices, summaryData.procedures, false);
-            })
-            .catch(function (error) {
-              showDeviceError(error);
-              document.getElementById("load-demo-implant").hidden = false;
-            });
-
-          return Promise.all([obsPromise, devicePromise]);
+          if (cameBackFromAuth) showPageError(error);
         });
-      })
-      .catch(function (error) {
-        document.getElementById("loading").hidden = true;
-        if (cameBackFromAuth) showPageError(error);
-      });
+    }
 
     document.getElementById("sign-out").addEventListener("click", function (event) {
       event.preventDefault();
@@ -760,7 +816,8 @@
       document.getElementById("qr-caption").hidden = true;
       document.getElementById("share-link").hidden = true;
       document.getElementById("share-actions").hidden = true;
-      document.getElementById("share-status").textContent = "Demo implant added. Click 'Create QR code' to generate an updated Patient Summary.";
+      document.getElementById("share-status").textContent =
+        "Demo implant added. Click 'Create QR code' to generate an updated Patient Summary.";
 
       document.getElementById("load-demo-implant").hidden = true;
       showDevices([fullDemoDevice], [demoProcedure], true);
@@ -885,7 +942,6 @@
         mriPill.textContent = "Unverified";
       }
 
-      // Build a real, scannable URL that opens this exact card on another device
       var cardPayload = {
         patientName: patientName,
         patientDob: patientDob,
@@ -908,16 +964,18 @@
       cardQrHolder.textContent = "";
       new QRCode(cardQrHolder, {
         text: cardUrl,
-        width: 118,
-        height: 118,
+        width: 196,
+        height: 196,
         correctLevel: QRCode.CorrectLevel.L
       });
 
       var modal = document.getElementById("implant-card-modal");
-      if (typeof modal.showModal === "function") {
-        modal.showModal();
-      } else {
-        modal.setAttribute("open", "open");
+      if (!document.body.classList.contains("print-card-only")) {
+        if (typeof modal.showModal === "function") {
+          modal.showModal();
+        } else {
+          modal.setAttribute("open", "open");
+        }
       }
     }
 
@@ -1331,27 +1389,41 @@
 
     function ipsBundle(data) {
       var patient = JSON.parse(JSON.stringify(data.patient));
-      var observations = data.observations.map(function (item) {
+      var patientEntry = entry(patient);
+
+      var observations = (data.observations || []).map(function (item) {
         var observation = JSON.parse(JSON.stringify(item));
         if (observation.subject && observation.subject.reference
           && observation.subject.reference.indexOf("Patient/") === 0) {
-          observation.subject.reference = "urn:uuid:" + patient.id;
+          observation.subject.reference = patientEntry.fullUrl;
         }
         return observation;
       });
+      var observationEntries = observations.map(entry);
 
-      var devices = (data.devices || []).map(function (item) {
+      var deviceEntries = [];
+      var deviceUseEntries = [];
+
+      (data.devices || []).forEach(function (item) {
         var device = JSON.parse(JSON.stringify(item));
         if (device.patient && device.patient.reference
           && device.patient.reference.indexOf("Patient/") === 0) {
-          device.patient.reference = "urn:uuid:" + patient.id;
+          device.patient.reference = patientEntry.fullUrl;
         }
-        return device;
-      });
+        var dEntry = entry(device);
+        deviceEntries.push(dEntry);
 
-      var patientEntry = entry(patient);
-      var observationEntries = observations.map(entry);
-      var deviceEntries = devices.map(entry);
+        // IPS viewers require a DeviceUseStatement referencing the Device
+        var useStatement = {
+          resourceType: "DeviceUseStatement",
+          id: "dus-" + device.id,
+          status: "active",
+          subject: { reference: patientEntry.fullUrl },
+          device: { reference: dEntry.fullUrl },
+          recordedOn: new Date().toISOString().split("T")[0]
+        };
+        deviceUseEntries.push(entry(useStatement));
+      });
 
       var composition = {
         resourceType: "Composition",
@@ -1362,12 +1434,13 @@
         title: "Patient Summary",
         author: [{ display: "SMART Patient Implant App" }],
         section: [
-          section("Medical Devices", "46264-8", deviceEntries),
+          section("Medical Devices", "46264-8", deviceUseEntries),
           section("Results", "30954-2", observationEntries)
         ]
       };
 
       var entries = [entry(composition), patientEntry]
+        .concat(deviceUseEntries)
         .concat(deviceEntries)
         .concat(observationEntries);
 
