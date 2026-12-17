@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>Patient record | SMART Patient App</title>
+  <title>Patient record & Implant Card | SMART Patient App</title>
 
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
@@ -49,7 +49,7 @@
     }
 
     .intro {
-      max-width: 42rem;
+      max-width: 44rem;
       margin: 0.65rem 0 1.5rem;
       color: #526579;
     }
@@ -64,11 +64,22 @@
     }
 
     h2 {
-      margin: 0 0 1rem;
+      margin: 0 0 0.85rem;
       color: #18334d;
       font-size: 1.12rem;
       letter-spacing: -0.01em;
     }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .section-header h2 { margin: 0; }
 
     .identity {
       display: grid;
@@ -89,6 +100,87 @@
       color: #172b3f;
       font-weight: 650;
       overflow-wrap: anywhere;
+    }
+
+    .implant-card {
+      margin-top: 0.9rem;
+      padding: 1.1rem;
+      border: 1px solid #d5e1ec;
+      border-radius: 0.8rem;
+      background: #f8fbfe;
+    }
+
+    .implant-card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .implant-title {
+      margin: 0;
+      font-size: 1.02rem;
+      color: #14283d;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: #e6eff7;
+      color: #155b91;
+    }
+
+    .badge.demo {
+      background: #fff3d6;
+      color: #7c5600;
+    }
+
+    .implant-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem 1.25rem;
+      margin: 0 0 1rem;
+    }
+
+    .implant-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin-top: 0.85rem;
+    }
+
+    .ai-summary-box {
+      margin-top: 0.9rem;
+      padding: 0.9rem 1rem;
+      border-left: 3px solid #155b91;
+      border-radius: 0.45rem;
+      background: #fff;
+      border-top: 1px solid #dce4ec;
+      border-right: 1px solid #dce4ec;
+      border-bottom: 1px solid #dce4ec;
+      font-size: 0.9rem;
+    }
+
+    .ai-summary-box h4 {
+      margin: 0 0 0.4rem;
+      font-size: 0.88rem;
+      color: #155b91;
+    }
+
+    .ai-summary-box ul {
+      margin: 0.35rem 0 0.5rem;
+      padding-left: 1.2rem;
+    }
+
+    .ai-disclaimer {
+      margin: 0;
+      font-size: 0.78rem;
+      color: #637487;
     }
 
     .results {
@@ -129,14 +221,16 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      min-height: 2.75rem;
-      padding: 0.7rem 1.1rem;
+      min-height: 2.5rem;
+      padding: 0.55rem 0.95rem;
       border: 0;
-      border-radius: 0.65rem;
+      border-radius: 0.6rem;
       background: #155b91;
       color: #fff;
       font: inherit;
+      font-size: 0.9rem;
       font-weight: 650;
+      text-decoration: none;
       cursor: pointer;
       transition: background 140ms ease, transform 140ms ease;
     }
@@ -222,23 +316,18 @@
     @media (max-width: 520px) {
       body { padding: 1.35rem 0.7rem; }
       section, .panel { padding: 1rem; border-radius: 0.8rem; }
-      .identity { grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+      .identity, .implant-grid { grid-template-columns: 1fr; gap: 0.8rem; }
       .results th, .results td { padding: 0.75rem 0.25rem; }
       .results th { font-size: 0.78rem; }
-    }
-
-    @media (max-width: 350px) {
-      .identity { grid-template-columns: 1fr; }
-      .share-actions .button { width: 100%; }
     }
   </style>
 </head>
 
 <body>
   <main>
-    <p class="eyebrow">SMART on FHIR · Patient portal</p>
+    <p class="eyebrow">SMART on FHIR · Patient Implant & MRI Safety Portal</p>
     <h1>My patient record</h1>
-    <p class="intro">View your patient information and the latest available measurements from your connected FHIR record.</p>
+    <p class="intro">View your patient profile, implanted medical devices for MRI screening, and recent measurements—then share them via an encrypted SMART Health Link QR code.</p>
 
     <section id="signed-out">
       <h2>Welcome</h2>
@@ -248,7 +337,7 @@
     </section>
 
     <section id="loading" aria-live="polite" hidden>
-      <p class="muted">Loading your patient record and recent results…</p>
+      <p class="muted">Loading your patient record, implants, and recent results…</p>
     </section>
 
     <div id="record" hidden>
@@ -260,6 +349,16 @@
           <div><dt>Birth date</dt><dd id="patient-birth-date">Not recorded</dd></div>
           <div><dt>Age</dt><dd id="patient-age">Not recorded</dd></div>
         </dl>
+      </section>
+
+      <section aria-labelledby="implants-heading">
+        <div class="section-header">
+          <h2 id="implants-heading">Implanted devices (Digital Implant Card)</h2>
+          <button class="button secondary" id="load-demo-implant" type="button" hidden>Load synthetic demo implant</button>
+        </div>
+        <p id="implant-empty-state" class="muted" hidden>No implanted devices were found in this FHIR sandbox record. If you are expecting an implant card, ask your care team to verify your record—do not assume no implants are present.</p>
+        <div id="implants-list"></div>
+        <p id="device-error" class="status error" role="alert" hidden></p>
       </section>
 
       <section aria-labelledby="results-heading">
@@ -280,8 +379,8 @@
       </section>
 
       <section aria-labelledby="share-heading">
-        <h2 id="share-heading">Share your health summary</h2>
-        <p class="muted">Create an encrypted SMART Health Link containing the patient information and observations shown in this app.</p>
+        <h2 id="share-heading">Share your health summary (Kill the Clipboard)</h2>
+        <p class="muted">Create an encrypted SMART Health Link (IPS Bundle) containing your patient information, implanted devices, and recent observations to hand to MRI technologists or intake staff.</p>
         <p class="privacy-note"><strong>Demo use only:</strong> Creating a link sends an encrypted copy of this summary to a public third-party demo hosting service. Use sandbox or fictional data only—not real patient information.</p>
         <button class="button" id="share" type="button">Create QR code</button>
         <p id="share-status" class="status muted" role="status" aria-live="polite"></p>
@@ -304,7 +403,18 @@
     var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
     var summaryData = null;
 
-    // Complete the SMART launch, then load the signed-in patient's Patient and Observation data.
+    // Known manufacturer MRI safety portals (fallback uses a targeted search query).
+    var MANUFACTURER_URLS = {
+      "medtronic": "https://www.medtronic.com/en-us/healthcare-professionals/products/mri-safety.html",
+      "boston scientific": "https://www.bostonscientific.com/en-US/medical-specialties/mri-safety.html",
+      "abbott": "https://www.cardiovascular.abbott/us/en/hcp/products/cardiac-rhythm-management/mri-safety.html",
+      "st. jude": "https://www.cardiovascular.abbott/us/en/hcp/products/cardiac-rhythm-management/mri-safety.html",
+      "biotronik": "https://www.biotronik.com/en-us/healthcare-professionals/mri-safety",
+      "cochlear": "https://www.cochlear.com/us/en/professionals/resources-and-training/mri-guidelines",
+      "stryker": "https://www.stryker.com/us/en/index.html",
+      "zimmer biomet": "https://www.zimmerbiomet.com/en/products-and-solutions/mri-safety.html"
+    };
+
     FHIR.oauth2.ready()
       .then(function (client) {
         document.getElementById("signed-out").hidden = true;
@@ -315,13 +425,30 @@
           document.getElementById("loading").hidden = true;
           document.getElementById("record").hidden = false;
 
-          return loadObservations(client, client.patient.id).then(function (observations) {
-            summaryData = { patient: patient, observations: observations };
-            showObservations(observations);
-          }).catch(function (error) {
-            showObservationError(error);
-            summaryData = { patient: patient, observations: [] };
-          });
+          summaryData = { patient: patient, observations: [], devices: [], procedures: [] };
+
+          var obsPromise = loadObservations(client, client.patient.id)
+            .then(function (observations) {
+              summaryData.observations = observations;
+              showObservations(observations);
+            })
+            .catch(showObservationError);
+
+          var devicePromise = Promise.all([
+            loadDevices(client, client.patient.id),
+            loadProcedures(client, client.patient.id).catch(function () { return []; })
+          ])
+            .then(function (results) {
+              summaryData.devices = results[0];
+              summaryData.procedures = results[1];
+              showDevices(summaryData.devices, summaryData.procedures, false);
+            })
+            .catch(function (error) {
+              showDeviceError(error);
+              document.getElementById("load-demo-implant").hidden = false;
+            });
+
+          return Promise.all([obsPromise, devicePromise]);
         });
       })
       .catch(function (error) {
@@ -333,6 +460,39 @@
       event.preventDefault();
       sessionStorage.clear();
       location.href = "./";
+    });
+
+    // Optional synthetic implant button so demos work even when a sandbox patient has 0 Device resources.
+    document.getElementById("load-demo-implant").addEventListener("click", function () {
+      if (!summaryData) return;
+
+      var demoDevice = {
+        resourceType: "Device",
+        id: "demo-implant-1",
+        status: "active",
+        manufacturer: "Medtronic",
+        deviceName: [{ name: "Azure XT DR MRI SureScan Pacemaker", type: "user-friendly-name" }],
+        modelNumber: "W1DR01",
+        serialNumber: "DEMO-SN-884210",
+        type: { text: "Dual-chamber cardiac pacemaker (MRI-conditional)" },
+        note: [{ text: "Implanted in left pectoral pocket. Synthetic demo record." }],
+        patient: { reference: "Patient/" + summaryData.patient.id }
+      };
+
+      var demoProcedure = {
+        resourceType: "Procedure",
+        id: "demo-proc-1",
+        status: "completed",
+        performedDateTime: "2023-06-14",
+        bodySite: [{ text: "Left upper chest (left pectoral pocket)" }],
+        performer: [{ actor: { display: "Dr. Jordan Ellis, MD (Cardiology)" } }],
+        focalDevice: [{ manipulated: { reference: "Device/demo-implant-1" } }]
+      };
+
+      summaryData.devices = [demoDevice];
+      summaryData.procedures = [demoProcedure];
+      document.getElementById("load-demo-implant").hidden = true;
+      showDevices(summaryData.devices, summaryData.procedures, true);
     });
 
     document.getElementById("share").addEventListener("click", function () {
@@ -378,7 +538,6 @@
       }
     });
 
-    // Search only the authorized patient's Observation resources for the displayed LOINC codes.
     function loadObservations(client, patientId) {
       var codes = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"];
       var tokens = codes.map(function (code) { return "http://loinc.org|" + code; });
@@ -393,6 +552,203 @@
             return resource && resource.resourceType === "Observation";
           });
       });
+    }
+
+    function loadDevices(client, patientId) {
+      var query = "Device?patient=" + encodeURIComponent(patientId) + "&_count=50";
+      return client.request(query).then(function (bundle) {
+        return ((bundle && bundle.entry) || [])
+          .map(function (entry) { return entry.resource; })
+          .filter(function (resource) {
+            return resource && resource.resourceType === "Device";
+          });
+      });
+    }
+
+    function loadProcedures(client, patientId) {
+      var query = "Procedure?patient=" + encodeURIComponent(patientId) + "&_count=50";
+      return client.request(query).then(function (bundle) {
+        return ((bundle && bundle.entry) || [])
+          .map(function (entry) { return entry.resource; })
+          .filter(function (resource) {
+            return resource && resource.resourceType === "Procedure";
+          });
+      });
+    }
+
+    function showDevices(devices, procedures, isDemo) {
+      var list = document.getElementById("implants-list");
+      var empty = document.getElementById("implant-empty-state");
+      var demoBtn = document.getElementById("load-demo-implant");
+      list.textContent = "";
+
+      if (!devices.length) {
+        empty.hidden = false;
+        demoBtn.hidden = false;
+        return;
+      }
+
+      empty.hidden = true;
+      devices.forEach(function (device, idx) {
+        var details = extractDeviceDetails(device, procedures);
+        var card = document.createElement("article");
+        card.className = "implant-card";
+
+        var header = document.createElement("div");
+        header.className = "implant-card-header";
+
+        var title = document.createElement("h3");
+        title.className = "implant-title";
+        title.textContent = details.make;
+
+        var badge = document.createElement("span");
+        badge.className = "badge" + (isDemo ? " demo" : "");
+        badge.textContent = isDemo ? "Synthetic demo implant" : "FHIR Device record";
+
+        header.appendChild(title);
+        header.appendChild(badge);
+        card.appendChild(header);
+
+        var grid = document.createElement("dl");
+        grid.className = "implant-grid";
+        [
+          ["Manufacturer", details.manufacturer],
+          ["Model", details.model],
+          ["Serial number", details.serialNumber],
+          ["Date placed", details.datePlaced],
+          ["Placing physician", details.physician],
+          ["Body location", details.bodySite]
+        ].forEach(function (pair) {
+          var div = document.createElement("div");
+          var dt = document.createElement("dt");
+          dt.textContent = pair[0];
+          var dd = document.createElement("dd");
+          dd.textContent = pair[1];
+          div.appendChild(dt);
+          div.appendChild(dd);
+          grid.appendChild(div);
+        });
+        card.appendChild(grid);
+
+        var actions = document.createElement("div");
+        actions.className = "implant-actions";
+
+        var mfrLink = document.createElement("a");
+        mfrLink.className = "button";
+        mfrLink.href = buildManufacturerUrl(details.manufacturer, details.model);
+        mfrLink.target = "_blank";
+        mfrLink.rel = "noopener noreferrer";
+        mfrLink.textContent = "Manufacturer MRI Safety Info ↗";
+
+        var summaryBtn = document.createElement("button");
+        summaryBtn.className = "button secondary";
+        summaryBtn.type = "button";
+        summaryBtn.textContent = "Generate AI MRI Summary";
+
+        var summaryBox = document.createElement("div");
+        summaryBox.className = "ai-summary-box";
+        summaryBox.hidden = true;
+        summaryBox.id = "ai-summary-" + idx;
+
+        summaryBtn.addEventListener("click", function () {
+          summaryBox.hidden = !summaryBox.hidden;
+          if (!summaryBox.hidden) {
+            summaryBox.innerHTML = buildAiSummaryHtml(details);
+            summaryBtn.textContent = "Hide AI MRI Summary";
+          } else {
+            summaryBtn.textContent = "Generate AI MRI Summary";
+          }
+        });
+
+        actions.appendChild(mfrLink);
+        actions.appendChild(summaryBtn);
+        card.appendChild(actions);
+        card.appendChild(summaryBox);
+        list.appendChild(card);
+      });
+    }
+
+    function extractDeviceDetails(device, procedures) {
+      var make = "Not recorded";
+      if (Array.isArray(device.deviceName) && device.deviceName.length) {
+        make = device.deviceName[0].name || make;
+      } else if (device.type && (device.type.text || (device.type.coding && device.type.coding[0]))) {
+        make = device.type.text || device.type.coding[0].display || make;
+      }
+
+      var manufacturer = device.manufacturer || "Not recorded";
+      var model = device.modelNumber || "Not recorded";
+      var serialNumber = device.serialNumber || "Not recorded";
+      var bodySite = "Not recorded";
+      var datePlaced = device.manufactureDate ? formatDate(device.manufactureDate) : "Not recorded";
+      var physician = "Not recorded";
+
+      // Find a Procedure whose focalDevice references this Device
+      var matchingProc = (procedures || []).filter(function (proc) {
+        return (proc.focalDevice || []).some(function (fd) {
+          return fd.manipulated && fd.manipulated.reference === ("Device/" + device.id);
+        });
+      })[0];
+
+      if (matchingProc) {
+        if (matchingProc.performedDateTime) {
+          datePlaced = formatDate(matchingProc.performedDateTime);
+        }
+        if (matchingProc.performer && matchingProc.performer[0] && matchingProc.performer[0].actor) {
+          physician = matchingProc.performer[0].actor.display || physician;
+        }
+        if (matchingProc.bodySite && matchingProc.bodySite[0]) {
+          bodySite = matchingProc.bodySite[0].text
+            || (matchingProc.bodySite[0].coding && matchingProc.bodySite[0].coding[0] && matchingProc.bodySite[0].coding[0].display)
+            || bodySite;
+        }
+      }
+
+      if (bodySite === "Not recorded" && Array.isArray(device.note) && device.note[0] && device.note[0].text) {
+        bodySite = device.note[0].text;
+      }
+
+      return {
+        make: make,
+        manufacturer: manufacturer,
+        model: model,
+        serialNumber: serialNumber,
+        datePlaced: datePlaced,
+        physician: physician,
+        bodySite: bodySite
+      };
+    }
+
+    function buildManufacturerUrl(manufacturer, model) {
+      var key = (manufacturer || "").toLowerCase();
+      for (var name in MANUFACTURER_URLS) {
+        if (key.indexOf(name) !== -1) {
+          return MANUFACTURER_URLS[name];
+        }
+      }
+      var query = [manufacturer, model, "MRI safety conditions"].filter(function (s) {
+        return s && s !== "Not recorded";
+      }).join(" ");
+      return "https://www.google.com/search?q=" + encodeURIComponent(query || "medical implant MRI safety");
+    }
+
+    function buildAiSummaryHtml(details) {
+      var hasModel = details.model !== "Not recorded";
+      return "<h4>AI-Generated MRI Screening Brief (Preview)</h4>"
+        + "<ul>"
+        + "<li><strong>Device:</strong> " + escapeHtml(details.make) + " by " + escapeHtml(details.manufacturer)
+        + (hasModel ? " (Model " + escapeHtml(details.model) + ")" : "") + ".</li>"
+        + "<li><strong>Implant context:</strong> Placed " + escapeHtml(details.datePlaced)
+        + " at " + escapeHtml(details.bodySite) + ".</li>"
+        + "<li><strong>Technologist checklist:</strong> Confirm exact model & lead configuration against the manufacturer link above, verify static magnetic field strength limit (e.g., 1.5T vs. 3T), check SAR/gradient slew rate restrictions, and document any required pre-scan programming mode.</li>"
+        + "</ul>"
+        + "<p class=\"ai-disclaimer\">Demo client-side summary only. Always verify MRI safety conditions using the official manufacturer Instructions for Use (IFU) before scanning.</p>";
+    }
+
+    function escapeHtml(text) {
+      var div = document.createElement("div");
+      div.textContent = text;
+      return div.innerHTML;
     }
 
     function showPatient(patient) {
@@ -525,8 +881,6 @@
       return age + " years";
     }
 
-    // Create a SMART Health Link from Patient + Observation data only.
-    // The encrypted document is hosted by the external SHL demo service.
     async function createHealthLink(data) {
       var status = document.getElementById("share-status");
       status.textContent = "Encrypting your summary…";
@@ -574,7 +928,7 @@
       var payload = {
         url: "https://api.vaxx.link/api/shl/" + shl.id,
         key: key,
-        label: "Patient Summary"
+        label: "Patient Summary & Implants"
       };
 
       var shlink = "shlink:/" + base64url(JSON.stringify(payload));
@@ -603,37 +957,47 @@
       });
     }
 
-    // Build a FHIR document Bundle containing the Patient and selected Observations only.
     function ipsBundle(data) {
       var patient = JSON.parse(JSON.stringify(data.patient));
       var observations = data.observations.map(function (item) {
         var observation = JSON.parse(JSON.stringify(item));
-
-        // Point references back to the Patient entry inside this document Bundle.
         if (observation.subject && observation.subject.reference
           && observation.subject.reference.indexOf("Patient/") === 0) {
           observation.subject.reference = "urn:uuid:" + patient.id;
         }
-
         return observation;
+      });
+
+      var devices = (data.devices || []).map(function (item) {
+        var device = JSON.parse(JSON.stringify(item));
+        if (device.patient && device.patient.reference
+          && device.patient.reference.indexOf("Patient/") === 0) {
+          device.patient.reference = "urn:uuid:" + patient.id;
+        }
+        return device;
       });
 
       var patientEntry = entry(patient);
       var observationEntries = observations.map(entry);
+      var deviceEntries = devices.map(entry);
+
       var composition = {
         resourceType: "Composition",
         status: "final",
         type: loinc("60591-5", "Patient summary Document"),
         subject: { reference: patientEntry.fullUrl },
         date: new Date().toISOString(),
-        title: "Patient Summary",
-        author: [{ display: "SMART Patient App" }],
+        title: "Patient Summary & Implant Card",
+        author: [{ display: "SMART Patient Implant App" }],
         section: [
+          section("Medical Devices", "46264-8", deviceEntries),
           section("Results", "30954-2", observationEntries)
         ]
       };
 
-      var entries = [entry(composition), patientEntry].concat(observationEntries);
+      var entries = [entry(composition), patientEntry]
+        .concat(deviceEntries)
+        .concat(observationEntries);
 
       return {
         resourceType: "Bundle",
@@ -690,6 +1054,13 @@
       node.hidden = false;
       node.textContent = "We couldn't load recent results. Your patient information is still available. "
         + ((error && error.message) || "Please try signing in again.");
+    }
+
+    function showDeviceError(error) {
+      var node = document.getElementById("device-error");
+      node.hidden = false;
+      node.textContent = "We couldn't load implanted device records. "
+        + ((error && error.message) || "Please verify your sandbox scopes.");
     }
 
     function showPageError(error) {
