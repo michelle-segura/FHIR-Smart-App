@@ -618,6 +618,20 @@
   <script>
     var params = new URLSearchParams(location.search);
     var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
+    // If another device opens a shared Implant Card link (#card=...), show the card immediately.
+    if (location.hash && location.hash.indexOf("#card=") === 0) {
+      try {
+        var encodedCard = location.hash.slice(6);
+        var jsonStr = decodeURIComponent(escape(atob(encodedCard.replace(/-/g, "+").replace(/_/g, "/"))));
+        var sharedCard = JSON.parse(jsonStr);
+        window.addEventListener("DOMContentLoaded", function () {
+          document.getElementById("signed-out").hidden = true;
+          openSimulatedImplantCard(sharedCard, sharedCard.patientName, sharedCard.patientDob);
+        });
+      } catch (e) {
+        console.error("Could not read shared implant card link:", e);
+      }
+    }
     var summaryData = null;
 
     var MANUFACTURER_URLS = {
@@ -689,7 +703,6 @@
     document.getElementById("load-demo-implant").addEventListener("click", function () {
       if (!summaryData) return;
 
-      // Full synthetic record for on-screen card + realistic simulated wallet card modal
       var fullDemoDevice = {
         resourceType: "Device",
         id: "demo-implant-1",
@@ -699,7 +712,14 @@
         modelNumber: "W1DR01",
         serialNumber: "DEMO-SN-884210",
         udiCarrier: [{ carrierHRF: "(01)00763000123456(17)300614(21)DEMO884210" }],
-        type: { text: "Dual-chamber cardiac pacemaker" },
+        type: {
+          coding: [{
+            system: "http://snomed.info/sct",
+            code: "14106009",
+            display: "Cardiac pacemaker"
+          }],
+          text: "Dual-chamber cardiac pacemaker"
+        },
         safety: [{ text: "MR Conditional (1.5T / 3.0T)" }],
         note: [{ text: "Implanted in left pectoral pocket. Synthetic demo record." }],
         patient: { reference: "Patient/" + summaryData.patient.id }
@@ -721,12 +741,27 @@
         id: "demo-implant-1",
         status: "active",
         deviceName: [{ name: "Azure XT DR MRI SureScan Pacemaker", type: "user-friendly-name" }],
-        type: { text: "Dual-chamber cardiac pacemaker" },
+        type: {
+          coding: [{
+            system: "http://snomed.info/sct",
+            code: "14106009",
+            display: "Cardiac pacemaker"
+          }],
+          text: "Azure XT DR MRI SureScan Pacemaker - Dual-chamber cardiac pacemaker"
+        },
         patient: { reference: "Patient/" + summaryData.patient.id }
       };
 
       summaryData.devices = [summaryOnlyDemoDevice];
       summaryData.procedures = [demoProcedure];
+
+      // Clear any previously generated QR code so the user knows to regenerate
+      document.getElementById("qr").hidden = true;
+      document.getElementById("qr-caption").hidden = true;
+      document.getElementById("share-link").hidden = true;
+      document.getElementById("share-actions").hidden = true;
+      document.getElementById("share-status").textContent = "Demo implant added. Click 'Create QR code' to generate an updated Patient Summary.";
+
       document.getElementById("load-demo-implant").hidden = true;
       showDevices([fullDemoDevice], [demoProcedure], true);
     });
@@ -812,11 +847,11 @@
       });
     }
 
-    function openSimulatedImplantCard(details) {
-      var patientName = summaryData && summaryData.patient ? formatName(summaryData.patient) : "Not recorded";
-      var patientDob = summaryData && summaryData.patient && summaryData.patient.birthDate
+    function openSimulatedImplantCard(details, overrideName, overrideDob) {
+      var patientName = overrideName || (summaryData && summaryData.patient ? formatName(summaryData.patient) : "Not recorded");
+      var patientDob = overrideDob || (summaryData && summaryData.patient && summaryData.patient.birthDate
         ? summaryData.patient.birthDate
-        : "Not recorded";
+        : "Not recorded");
 
       document.getElementById("card-patient-name").textContent = patientName;
       document.getElementById("card-patient-dob").textContent = patientDob;
@@ -836,7 +871,7 @@
       mriText.textContent = details.mriStatus;
       mriPill.className = "mri-pill";
 
-      var lowerMri = details.mriStatus.toLowerCase();
+      var lowerMri = (details.mriStatus || "").toLowerCase();
       if (lowerMri.indexOf("conditional") !== -1) {
         mriPill.textContent = "MR Conditional";
         mriPill.classList.add("conditional");
@@ -850,27 +885,29 @@
         mriPill.textContent = "Unverified";
       }
 
-      // Generate QR code specifically for this implant card
-      var qrPayload = [
-        "MEDICAL IMPLANT CARD (DEMO)",
-        "Patient: " + patientName,
-        "DOB: " + patientDob,
-        "Device: " + details.make,
-        "Type: " + details.type,
-        "Manufacturer: " + details.manufacturer,
-        "Model: " + details.model,
-        "Serial: " + details.serialNumber,
-        "UDI: " + details.udi,
-        "MRI Status: " + details.mriStatus,
-        "Date Placed: " + details.datePlaced,
-        "Body Site: " + details.bodySite,
-        "Physician: " + details.physician
-      ].join("\n");
+      // Build a real, scannable URL that opens this exact card on another device
+      var cardPayload = {
+        patientName: patientName,
+        patientDob: patientDob,
+        make: details.make,
+        type: details.type,
+        manufacturer: details.manufacturer,
+        model: details.model,
+        serialNumber: details.serialNumber,
+        udi: details.udi,
+        mriStatus: details.mriStatus,
+        datePlaced: details.datePlaced,
+        bodySite: details.bodySite,
+        physician: details.physician
+      };
+
+      var baseUrl = location.origin + location.pathname;
+      var cardUrl = baseUrl + "#card=" + base64url(JSON.stringify(cardPayload));
 
       var cardQrHolder = document.getElementById("card-qr");
       cardQrHolder.textContent = "";
       new QRCode(cardQrHolder, {
-        text: qrPayload,
+        text: cardUrl,
         width: 118,
         height: 118,
         correctLevel: QRCode.CorrectLevel.L
