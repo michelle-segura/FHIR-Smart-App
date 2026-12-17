@@ -1405,22 +1405,44 @@
       var deviceUseEntries = [];
 
       (data.devices || []).forEach(function (item) {
-        var device = JSON.parse(JSON.stringify(item));
-        if (device.patient && device.patient.reference
-          && device.patient.reference.indexOf("Patient/") === 0) {
-          device.patient.reference = patientEntry.fullUrl;
-        }
+        var deviceName = (device.deviceName && device.deviceName[0] && device.deviceName[0].name) || "";
+        var deviceType = (device.type && (device.type.text || (device.type.coding && device.type.coding[0] && device.type.coding[0].display))) || "";
+        var labelText = (deviceName && deviceType && deviceType.indexOf(deviceName) === -1)
+          ? deviceName + " — " + deviceType
+          : (deviceType || deviceName || "Implanted Device");
+
+        // Ensure the Device itself exposes the combined label
+        device.type = {
+          coding: [{
+            system: "http://snomed.info/sct",
+            code: "14106009",
+            display: labelText
+          }],
+          text: labelText
+        };
+        device.text = {
+          status: "generated",
+          div: "<div xmlns=\"http://www.w3.org/1999/xhtml\">" + escapeXml(labelText) + "</div>"
+        };
+
         var dEntry = entry(device);
         deviceEntries.push(dEntry);
 
-        // IPS viewers require a DeviceUseStatement referencing the Device
+        // IPS viewers read DeviceUseStatement.text or the referenced Device.type
         var useStatement = {
           resourceType: "DeviceUseStatement",
           id: "dus-" + device.id,
           status: "active",
           subject: { reference: patientEntry.fullUrl },
-          device: { reference: dEntry.fullUrl },
-          recordedOn: new Date().toISOString().split("T")[0]
+          device: {
+            reference: dEntry.fullUrl,
+            display: labelText
+          },
+          recordedOn: new Date().toISOString().split("T")[0],
+          text: {
+            status: "generated",
+            div: "<div xmlns=\"http://www.w3.org/1999/xhtml\">" + escapeXml(labelText) + "</div>"
+          }
         };
         deviceUseEntries.push(entry(useStatement));
       });
@@ -1480,6 +1502,14 @@
           display: display
         }]
       };
+    }
+
+    function escapeXml(str) {
+      return String(str)
+        .replace(/&/g, "&")
+        .replace(/</g, "<")
+        .replace(/>/g, ">")
+        .replace(/"/g, """);
     }
 
     function base64url(value) {
