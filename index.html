@@ -282,12 +282,87 @@
       font-size: 0.9rem;
     }
 
+    /* Simulated Implant Card modal */
+    dialog#implant-card-modal {
+      width: min(94vw, 34rem);
+      padding: 0;
+      border: 0;
+      border-radius: 1rem;
+      box-shadow: 0 20px 50px rgb(15 30 48 / 30%);
+      background: transparent;
+    }
+
+    dialog#implant-card-modal::backdrop {
+      background: rgb(15 30 48 / 50%);
+    }
+
+    .wallet-card {
+      background: #fff;
+      border: 2px solid #155b91;
+      border-radius: 1rem;
+      overflow: hidden;
+    }
+
+    .wallet-card-top {
+      background: #155b91;
+      color: #fff;
+      padding: 1rem 1.25rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .wallet-card-top h3 {
+      margin: 0;
+      font-size: 1.05rem;
+      letter-spacing: -0.01em;
+    }
+
+    .wallet-card-top p {
+      margin: 0.15rem 0 0;
+      font-size: 0.78rem;
+      opacity: 0.88;
+    }
+
+    .wallet-card-body {
+      padding: 1.2rem 1.25rem;
+    }
+
+    .wallet-card-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.85rem 1rem;
+      margin: 0;
+    }
+
+    .wallet-card-grid .full {
+      grid-column: 1 / -1;
+    }
+
+    .wallet-card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      padding: 0.85rem 1.25rem;
+      background: #f3f6fa;
+      border-top: 1px solid #dce4ec;
+    }
+
+    .wallet-note {
+      font-size: 0.78rem;
+      color: #637487;
+      margin: 0;
+    }
+
     [hidden] { display: none !important; }
 
     @media (max-width: 520px) {
       body { padding: 1.35rem 0.7rem; }
       section, .panel { padding: 1rem; border-radius: 0.8rem; }
-      .identity, .implant-grid { grid-template-columns: 1fr; gap: 0.8rem; }
+      .identity, .implant-grid, .wallet-card-grid { grid-template-columns: 1fr; gap: 0.8rem; }
       .results th, .results td { padding: 0.75rem 0.25rem; }
       .results th { font-size: 0.78rem; }
     }
@@ -351,7 +426,7 @@
       </section>
 
       <section aria-labelledby="share-heading">
-        <h2 id="share-heading">Share your health summary (Kill the Clipboard)</h2>
+        <h2 id="share-heading">Share your health summary</h2>
         <p class="muted">Create an encrypted SMART Health Link (IPS Bundle) containing your patient information, implanted devices, and recent observations to share with healthcare professionals.</p>
         <p class="privacy-note"><strong>Demo use only:</strong> Creating a link sends an encrypted copy of this summary to a public third-party demo hosting service. Use sandbox or fictional data only—not real patient information.</p>
         <button class="button" id="share" type="button">Create QR code</button>
@@ -370,12 +445,39 @@
     <p id="page-error" class="status error" role="alert" hidden></p>
   </main>
 
+  <dialog id="implant-card-modal" aria-labelledby="modal-card-title">
+    <div class="wallet-card">
+      <div class="wallet-card-top">
+        <div>
+          <h3 id="modal-card-title">Medical Implant Identification Card</h3>
+          <p id="modal-card-subtitle">Simulated digital implant card (sandbox demo)</p>
+        </div>
+        <button class="button secondary" id="close-implant-card" type="button">Close</button>
+      </div>
+      <div class="wallet-card-body">
+        <dl class="wallet-card-grid">
+          <div class="full"><dt>Patient name</dt><dd id="card-patient-name">Not recorded</dd></div>
+          <div class="full"><dt>Device make / name</dt><dd id="card-make">Not recorded</dd></div>
+          <div><dt>Manufacturer</dt><dd id="card-manufacturer">Not recorded</dd></div>
+          <div><dt>Model number</dt><dd id="card-model">Not recorded</dd></div>
+          <div><dt>Serial number</dt><dd id="card-serial">Not recorded</dd></div>
+          <div><dt>Date placed</dt><dd id="card-date">Not recorded</dd></div>
+          <div><dt>Placing physician</dt><dd id="card-physician">Not recorded</dd></div>
+          <div><dt>Body location</dt><dd id="card-location">Not recorded</dd></div>
+        </dl>
+      </div>
+      <div class="wallet-card-footer">
+        <p class="wallet-note">Demo simulation only — verify official labeling with the manufacturer.</p>
+        <button class="button secondary" id="print-implant-card" type="button">Print card</button>
+      </div>
+    </div>
+  </dialog>
+
   <script>
     var params = new URLSearchParams(location.search);
     var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
     var summaryData = null;
 
-    // Root manufacturer portals (avoid fragile deep links that return 404).
     var MANUFACTURER_URLS = {
       "medtronic": "https://www.medtronic.com",
       "boston scientific": "https://www.bostonscientific.com",
@@ -434,7 +536,14 @@
       location.href = "./";
     });
 
-    // Optional synthetic implant button so demos work even when a sandbox patient has 0 Device resources.
+    document.getElementById("close-implant-card").addEventListener("click", function () {
+      document.getElementById("implant-card-modal").close();
+    });
+
+    document.getElementById("print-implant-card").addEventListener("click", function () {
+      window.print();
+    });
+
     document.getElementById("load-demo-implant").addEventListener("click", function () {
       if (!summaryData) return;
 
@@ -548,6 +657,25 @@
       });
     }
 
+    function openSimulatedImplantCard(details) {
+      document.getElementById("card-patient-name").textContent =
+        summaryData && summaryData.patient ? formatName(summaryData.patient) : "Not recorded";
+      document.getElementById("card-make").textContent = details.make;
+      document.getElementById("card-manufacturer").textContent = details.manufacturer;
+      document.getElementById("card-model").textContent = details.model;
+      document.getElementById("card-serial").textContent = details.serialNumber;
+      document.getElementById("card-date").textContent = details.datePlaced;
+      document.getElementById("card-physician").textContent = details.physician;
+      document.getElementById("card-location").textContent = details.bodySite;
+
+      var modal = document.getElementById("implant-card-modal");
+      if (typeof modal.showModal === "function") {
+        modal.showModal();
+      } else {
+        modal.setAttribute("open", "open");
+      }
+    }
+
     function showDevices(devices, procedures, isDemo) {
       var list = document.getElementById("implants-list");
       var empty = document.getElementById("implant-empty-state");
@@ -612,7 +740,16 @@
         mfrLink.rel = "noopener noreferrer";
         mfrLink.textContent = "Manufacturer Website ↗";
 
+        var simCardBtn = document.createElement("button");
+        simCardBtn.className = "button secondary";
+        simCardBtn.type = "button";
+        simCardBtn.textContent = "Simulated Implant Card";
+        simCardBtn.addEventListener("click", function () {
+          openSimulatedImplantCard(details);
+        });
+
         actions.appendChild(mfrLink);
+        actions.appendChild(simCardBtn);
         card.appendChild(actions);
         list.appendChild(card);
       });
@@ -896,7 +1033,7 @@
       var payload = {
         url: "https://api.vaxx.link/api/shl/" + shl.id,
         key: key,
-        label: "Patient Summary & Implants"
+        label: "Patient Summary"
       };
 
       var shlink = "shlink:/" + base64url(JSON.stringify(payload));
@@ -955,7 +1092,7 @@
         type: loinc("60591-5", "Patient summary Document"),
         subject: { reference: patientEntry.fullUrl },
         date: new Date().toISOString(),
-        title: "Patient Summary & Implant Card",
+        title: "Patient Summary",
         author: [{ display: "SMART Patient Implant App" }],
         section: [
           section("Medical Devices", "46264-8", deviceEntries),
