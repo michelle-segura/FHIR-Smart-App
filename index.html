@@ -154,35 +154,6 @@
       margin-top: 0.85rem;
     }
 
-    .ai-summary-box {
-      margin-top: 0.9rem;
-      padding: 0.9rem 1rem;
-      border-left: 3px solid #155b91;
-      border-radius: 0.45rem;
-      background: #fff;
-      border-top: 1px solid #dce4ec;
-      border-right: 1px solid #dce4ec;
-      border-bottom: 1px solid #dce4ec;
-      font-size: 0.9rem;
-    }
-
-    .ai-summary-box h4 {
-      margin: 0 0 0.4rem;
-      font-size: 0.88rem;
-      color: #155b91;
-    }
-
-    .ai-summary-box ul {
-      margin: 0.35rem 0 0.5rem;
-      padding-left: 1.2rem;
-    }
-
-    .ai-disclaimer {
-      margin: 0;
-      font-size: 0.78rem;
-      color: #637487;
-    }
-
     .results {
       width: 100%;
       border-collapse: collapse;
@@ -325,9 +296,9 @@
 
 <body>
   <main>
-    <p class="eyebrow">SMART on FHIR · Patient Implant & MRI Safety Portal</p>
+    <p class="eyebrow">SMART on FHIR · Patient Implant Portal</p>
     <h1>My patient record</h1>
-    <p class="intro">View your patient profile, implanted medical devices for MRI screening, and recent measurements—then share them via an encrypted SMART Health Link QR code.</p>
+    <p class="intro">View your patient profile, implanted medical devices, and recent measurements—then share them with healthcare professionals via an encrypted SMART Health Link QR code.</p>
 
     <section id="signed-out">
       <h2>Welcome</h2>
@@ -370,6 +341,7 @@
           </thead>
           <tbody>
             <tr><th scope="row">Height</th><td><span class="result-value" id="height-value">Not recorded</span><time class="result-date" id="height-date"></time></td></tr>
+            <tr><th scope="row">Weight</th><td><span class="result-value" id="weight-value">Not recorded</span><time class="result-date" id="weight-date"></time></td></tr>
             <tr><th scope="row">Blood pressure</th><td><span class="result-value" id="blood-pressure-value">Not recorded</span><time class="result-date" id="blood-pressure-date"></time></td></tr>
             <tr><th scope="row">HDL cholesterol</th><td><span class="result-value" id="hdl-value">Not recorded</span><time class="result-date" id="hdl-date"></time></td></tr>
             <tr><th scope="row">LDL cholesterol</th><td><span class="result-value" id="ldl-value">Not recorded</span><time class="result-date" id="ldl-date"></time></td></tr>
@@ -380,7 +352,7 @@
 
       <section aria-labelledby="share-heading">
         <h2 id="share-heading">Share your health summary (Kill the Clipboard)</h2>
-        <p class="muted">Create an encrypted SMART Health Link (IPS Bundle) containing your patient information, implanted devices, and recent observations to hand to MRI technologists or intake staff.</p>
+        <p class="muted">Create an encrypted SMART Health Link (IPS Bundle) containing your patient information, implanted devices, and recent observations to share with healthcare professionals.</p>
         <p class="privacy-note"><strong>Demo use only:</strong> Creating a link sends an encrypted copy of this summary to a public third-party demo hosting service. Use sandbox or fictional data only—not real patient information.</p>
         <button class="button" id="share" type="button">Create QR code</button>
         <p id="share-status" class="status muted" role="status" aria-live="polite"></p>
@@ -403,16 +375,16 @@
     var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
     var summaryData = null;
 
-    // Known manufacturer MRI safety portals (fallback uses a targeted search query).
+    // Root manufacturer portals (avoid fragile deep links that return 404).
     var MANUFACTURER_URLS = {
-      "medtronic": "https://www.medtronic.com/en-us/healthcare-professionals/products/mri-safety.html",
-      "boston scientific": "https://www.bostonscientific.com/en-US/medical-specialties/mri-safety.html",
-      "abbott": "https://www.cardiovascular.abbott/us/en/hcp/products/cardiac-rhythm-management/mri-safety.html",
-      "st. jude": "https://www.cardiovascular.abbott/us/en/hcp/products/cardiac-rhythm-management/mri-safety.html",
-      "biotronik": "https://www.biotronik.com/en-us/healthcare-professionals/mri-safety",
-      "cochlear": "https://www.cochlear.com/us/en/professionals/resources-and-training/mri-guidelines",
-      "stryker": "https://www.stryker.com/us/en/index.html",
-      "zimmer biomet": "https://www.zimmerbiomet.com/en/products-and-solutions/mri-safety.html"
+      "medtronic": "https://www.medtronic.com",
+      "boston scientific": "https://www.bostonscientific.com",
+      "abbott": "https://www.abbott.com",
+      "st. jude": "https://www.abbott.com",
+      "biotronik": "https://www.biotronik.com",
+      "cochlear": "https://www.cochlear.com",
+      "stryker": "https://www.stryker.com",
+      "zimmer biomet": "https://www.zimmerbiomet.com"
     };
 
     FHIR.oauth2.ready()
@@ -474,7 +446,7 @@
         deviceName: [{ name: "Azure XT DR MRI SureScan Pacemaker", type: "user-friendly-name" }],
         modelNumber: "W1DR01",
         serialNumber: "DEMO-SN-884210",
-        type: { text: "Dual-chamber cardiac pacemaker (MRI-conditional)" },
+        type: { text: "Dual-chamber cardiac pacemaker" },
         note: [{ text: "Implanted in left pectoral pocket. Synthetic demo record." }],
         patient: { reference: "Patient/" + summaryData.patient.id }
       };
@@ -539,7 +511,7 @@
     });
 
     function loadObservations(client, patientId) {
-      var codes = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"];
+      var codes = ["8302-2", "29463-7", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"];
       var tokens = codes.map(function (code) { return "http://loinc.org|" + code; });
       var query = "Observation?patient=" + encodeURIComponent(patientId)
         + "&code=" + encodeURIComponent(tokens.join(","))
@@ -589,7 +561,7 @@
       }
 
       empty.hidden = true;
-      devices.forEach(function (device, idx) {
+      devices.forEach(function (device) {
         var details = extractDeviceDetails(device, procedures);
         var card = document.createElement("article");
         card.className = "implant-card";
@@ -635,35 +607,21 @@
 
         var mfrLink = document.createElement("a");
         mfrLink.className = "button";
-        mfrLink.href = buildManufacturerUrl(details.manufacturer, details.model);
+        mfrLink.href = buildManufacturerUrl(details.manufacturer);
         mfrLink.target = "_blank";
         mfrLink.rel = "noopener noreferrer";
-        mfrLink.textContent = "Manufacturer MRI Safety Info ↗";
+        mfrLink.textContent = "Manufacturer Website ↗";
 
-        var summaryBtn = document.createElement("button");
-        summaryBtn.className = "button secondary";
-        summaryBtn.type = "button";
-        summaryBtn.textContent = "Generate AI MRI Summary";
-
-        var summaryBox = document.createElement("div");
-        summaryBox.className = "ai-summary-box";
-        summaryBox.hidden = true;
-        summaryBox.id = "ai-summary-" + idx;
-
-        summaryBtn.addEventListener("click", function () {
-          summaryBox.hidden = !summaryBox.hidden;
-          if (!summaryBox.hidden) {
-            summaryBox.innerHTML = buildAiSummaryHtml(details);
-            summaryBtn.textContent = "Hide AI MRI Summary";
-          } else {
-            summaryBtn.textContent = "Generate AI MRI Summary";
-          }
-        });
+        var hcpDocsLink = document.createElement("a");
+        hcpDocsLink.className = "button secondary";
+        hcpDocsLink.href = buildHcpDocsUrl(details.manufacturer, details.model);
+        hcpDocsLink.target = "_blank";
+        hcpDocsLink.rel = "noopener noreferrer";
+        hcpDocsLink.textContent = "Search HCP Product Docs ↗";
 
         actions.appendChild(mfrLink);
-        actions.appendChild(summaryBtn);
+        actions.appendChild(hcpDocsLink);
         card.appendChild(actions);
-        card.appendChild(summaryBox);
         list.appendChild(card);
       });
     }
@@ -683,7 +641,6 @@
       var datePlaced = device.manufactureDate ? formatDate(device.manufactureDate) : "Not recorded";
       var physician = "Not recorded";
 
-      // Find a Procedure whose focalDevice references this Device
       var matchingProc = (procedures || []).filter(function (proc) {
         return (proc.focalDevice || []).some(function (fd) {
           return fd.manipulated && fd.manipulated.reference === ("Device/" + device.id);
@@ -719,36 +676,23 @@
       };
     }
 
-    function buildManufacturerUrl(manufacturer, model) {
+    function buildManufacturerUrl(manufacturer) {
       var key = (manufacturer || "").toLowerCase();
       for (var name in MANUFACTURER_URLS) {
         if (key.indexOf(name) !== -1) {
           return MANUFACTURER_URLS[name];
         }
       }
-      var query = [manufacturer, model, "MRI safety conditions"].filter(function (s) {
-        return s && s !== "Not recorded";
-      }).join(" ");
-      return "https://www.google.com/search?q=" + encodeURIComponent(query || "medical implant MRI safety");
+      return "https://www.google.com/search?q=" + encodeURIComponent(
+        (manufacturer && manufacturer !== "Not recorded" ? manufacturer + " " : "") + "medical device official site"
+      );
     }
 
-    function buildAiSummaryHtml(details) {
-      var hasModel = details.model !== "Not recorded";
-      return "<h4>AI-Generated MRI Screening Brief (Preview)</h4>"
-        + "<ul>"
-        + "<li><strong>Device:</strong> " + escapeHtml(details.make) + " by " + escapeHtml(details.manufacturer)
-        + (hasModel ? " (Model " + escapeHtml(details.model) + ")" : "") + ".</li>"
-        + "<li><strong>Implant context:</strong> Placed " + escapeHtml(details.datePlaced)
-        + " at " + escapeHtml(details.bodySite) + ".</li>"
-        + "<li><strong>Technologist checklist:</strong> Confirm exact model & lead configuration against the manufacturer link above, verify static magnetic field strength limit (e.g., 1.5T vs. 3T), check SAR/gradient slew rate restrictions, and document any required pre-scan programming mode.</li>"
-        + "</ul>"
-        + "<p class=\"ai-disclaimer\">Demo client-side summary only. Always verify MRI safety conditions using the official manufacturer Instructions for Use (IFU) before scanning.</p>";
-    }
-
-    function escapeHtml(text) {
-      var div = document.createElement("div");
-      div.textContent = text;
-      return div.innerHTML;
+    function buildHcpDocsUrl(manufacturer, model) {
+      var query = [manufacturer, model, "healthcare professionals", "instructions for use OR product manual"]
+        .filter(function (s) { return s && s !== "Not recorded"; })
+        .join(" ");
+      return "https://www.google.com/search?q=" + encodeURIComponent(query || "medical implant healthcare professionals documentation");
     }
 
     function showPatient(patient) {
@@ -819,6 +763,46 @@
       };
     }
 
+    function formatHeightFeetInches(quantity) {
+  if (!quantity || quantity.value == null) return "Not recorded";
+  var val = Number(quantity.value);
+  if (Number.isNaN(val)) return "Not recorded";
+
+  var unit = (quantity.code || quantity.unit || "").toLowerCase();
+  var totalInches;
+
+  if (unit === "cm" || unit === "centimeter" || unit === "centimeters") {
+    totalInches = val / 2.54;
+  } else if (unit === "m" || unit === "meter" || unit === "meters") {
+    totalInches = val * 39.37007874;
+  } else if (unit === "[in_i]" || unit === "in" || unit === "inch" || unit === "inches") {
+    totalInches = val;
+  } else {
+    // Fallback if an unexpected unit is returned
+    return val.toFixed(2) + (quantity.unit || quantity.code ? " " + (quantity.unit || quantity.code) : "");
+  }
+
+  var feet = Math.floor(totalInches / 12);
+  var inches = Number((totalInches - feet * 12).toFixed(2));
+
+  // Handle rounding rollover (e.g., 5 ft 12.00 in -> 6 ft 0.00 in)
+  if (inches >= 12) {
+    feet += 1;
+    inches = 0;
+  }
+
+  return feet + " ft " + inches.toFixed(2) + " in";
+}
+
+function formatWeight(quantity) {
+  if (!quantity || quantity.value == null) return "Not recorded";
+  var val = Number(quantity.value);
+  if (Number.isNaN(val)) return "Not recorded";
+
+  var unit = quantity.unit || quantity.code || "";
+  return val.toFixed(2) + (unit ? " " + unit : "");
+}
+
     function showObservations(observations) {
       if (!observations.length) {
         document.getElementById("empty-state").hidden = false;
@@ -826,6 +810,7 @@
       }
 
       var height = latestByCode(observations, "8302-2");
+      var weight = latestByCode(observations, "29463-7");
       var hdl = latestByCode(observations, "2085-9");
       var ldl = latestByCode(observations, "13457-7");
       var panel = latestByCode(observations, "85354-9");
