@@ -882,14 +882,35 @@
       });
     }
 
+    function filterMedicalImplants(devices) {
+      var excludedTerms = [
+        "television", "tv", "monitor", "webcam", "desktop",
+        "laptop", "computer", "phone", "smartphone", "tablet",
+        "keyboard", "mouse", "printer", "camera", "screen", "display"
+      ];
+
+      return (devices || []).filter(function (device) {
+        var name = (device.deviceName && device.deviceName[0] && device.deviceName[0].name) || "";
+        var typeText = (device.type && (device.type.text || (device.type.coding && device.type.coding[0] && device.type.coding[0].display))) || "";
+        var combined = (name + " " + typeText).toLowerCase();
+
+        // Exclude obvious non-medical consumer electronics
+        var isExcluded = excludedTerms.some(function (term) {
+          return combined.indexOf(term) !== -1;
+        });
+        return !isExcluded;
+      });
+    }
+
     function loadDevices(client, patientId) {
       var query = "Device?patient=" + encodeURIComponent(patientId) + "&_count=50";
       return client.request(query).then(function (bundle) {
-        return ((bundle && bundle.entry) || [])
+        var allDevices = ((bundle && bundle.entry) || [])
           .map(function (entry) { return entry.resource; })
           .filter(function (resource) {
             return resource && resource.resourceType === "Device";
           });
+        return filterMedicalImplants(allDevices);
       });
     }
 
@@ -1434,7 +1455,6 @@
         var dEntry = entry(device);
         deviceEntries.push(dEntry);
 
-        // IPS viewers read DeviceUseStatement.text or the referenced Device.type
         var useStatement = {
           resourceType: "DeviceUseStatement",
           id: "dus-" + device.id,
@@ -1444,10 +1464,13 @@
             reference: dEntry.fullUrl,
             display: labelText
           },
-          recordedOn: new Date().toISOString().split("T")[0],
           text: {
             status: "generated",
-            div: "<div xmlns=\"http://www.w3.org/1999/xhtml\">" + escapeXml(labelText) + "</div>"
+            div: "<div xmlns=\"http://www.w3.org/1999/xhtml\"><strong>Device Name:</strong> "
+              + escapeXml(deviceName || labelText)
+              + " | <strong>Implant Type:</strong> "
+              + escapeXml(deviceType || "Medical implant")
+              + "</div>"
           }
         };
         deviceUseEntries.push(entry(useStatement));
@@ -1494,8 +1517,15 @@
         result.entry = entries.map(function (item) {
           return { reference: item.fullUrl };
         });
+        result.text = {
+          status: "generated",
+          div: "<div xmlns=\"http://www.w3.org/1999/xhtml\">" + entries.length + " record(s) included.</div>"
+        };
       } else {
-        result.emptyReason = { text: "No information available" };
+        result.text = {
+          status: "generated",
+          div: "<div xmlns=\"http://www.w3.org/1999/xhtml\">N/A — No " + escapeXml(title.toLowerCase()) + " recorded.</div>"
+        };
       }
       return result;
     }
