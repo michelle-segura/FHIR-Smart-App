@@ -771,3 +771,272 @@
       } else if (unit === "[in_i]" || unit === "in" || unit === "inch" || unit === "inches") {
         totalInches = val;
         cm = val * 2.54;
+      } else {
+        return val.toFixed(2) + (quantity.unit || quantity.code ? " " + (quantity.unit || quantity.code) : "");
+      }
+
+      var feet = Math.floor(totalInches / 12);
+      var inches = Number((totalInches - feet * 12).toFixed(2));
+      if (inches >= 12) {
+        feet += 1;
+        inches = 0;
+      }
+
+      return feet + " ft " + inches.toFixed(2) + " in (" + cm.toFixed(2) + " cm)";
+    }
+
+    function showObservations(observations) {
+      if (!observations.length) {
+        document.getElementById("empty-state").hidden = false;
+        return;
+      }
+
+      var height = latestByCode(observations, "8302-2");
+      var weight = latestByCode(observations, "29463-7");
+      var hdl = latestByCode(observations, "2085-9");
+      var ldl = latestByCode(observations, "13457-7");
+      var panel = latestByCode(observations, "85354-9");
+      var bloodPressure = panelBloodPressure(panel) || separateBloodPressure(observations);
+
+      setResult("height", height ? formatHeightBothUnits(height.valueQuantity) : "Not recorded", height && observationDate(height));
+      setResult("weight", weight ? quantityText(weight.valueQuantity) : "Not recorded", weight && observationDate(weight));
+      setResult("blood-pressure", bloodPressure ? bloodPressure.value : "Not recorded", bloodPressure && bloodPressure.date);
+      setResult("hdl", hdl ? quantityText(hdl.valueQuantity) : "Not recorded", hdl && observationDate(hdl));
+      setResult("ldl", ldl ? quantityText(ldl.valueQuantity) : "Not recorded", ldl && observationDate(ldl));
+    }
+
+    function setResult(id, value, date) {
+      document.getElementById(id + "-value").textContent = value || "Not recorded";
+      var dateNode = document.getElementById(id + "-date");
+      dateNode.textContent = date ? formatDate(date) : "";
+      if (date) dateNode.setAttribute("datetime", date);
+      else dateNode.removeAttribute("datetime");
+    }
+
+    function formatDate(value) {
+      var date = new Date(value);
+      return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString();
+    }
+
+    function formatName(patient) {
+      var names = Array.isArray(patient.name) ? patient.name : [];
+      var name = names.filter(function (item) {
+        return item && item.use === "official";
+      })[0] || names.filter(Boolean)[0];
+
+      if (!name) return "Not recorded";
+      if (name.text) return name.text;
+
+      var given = Array.isArray(name.given) ? name.given.filter(Boolean).join(" ") : "";
+      return (given + " " + (name.family || "")).trim() || "Not recorded";
+    }
+
+    function formatAge(birthDate) {
+      if (!birthDate) return "Not recorded";
+      var parts = birthDate.split("-").map(Number);
+      var year = parts[0];
+      if (!year) return "Not recorded";
+
+      var month = parts[1] || 1;
+      var day = parts[2] || 1;
+      var today = new Date();
+      var age = today.getFullYear() - year;
+
+      if (today.getMonth() + 1 < month
+        || (today.getMonth() + 1 === month && today.getDate() < day)) {
+        age -= 1;
+      }
+      return age + " years";
+    }
+
+    async function createHealthLink(data) {
+      var status = document.getElementById("share-status");
+      status.textContent = "Encrypting your summary…";
+
+      var jose = await import("https://cdn.jsdelivr.net/npm/jose@4.15.5/+esm");
+      var bundle = ipsBundle(data);
+      var keyBytes = crypto.getRandomValues(new Uint8Array(32));
+      var key = base64url(keyBytes);
+
+      var token = await new jose.CompactEncrypt(
+        new TextEncoder().encode(JSON.stringify(bundle))
+      )
+        .setProtectedHeader({ alg: "dir", enc: "A256GCM", cty: "application/fhir+json" })
+        .encrypt(keyBytes);
+
+      status.textContent = "Hosting the encrypted summary…";
+
+      var created = await fetch("https://api.vaxx.link/api/shl", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{}"
+      });
+
+      if (!created.ok) {
+        throw new Error("The demo service could not create a health link (" + created.status + ").");
+      }
+
+      var shl = await created.json();
+      var uploaded = await fetch(
+        "https://api.vaxx.link/api/shl/" + encodeURIComponent(shl.id) + "/file",
+        {
+          method: "POST",
+          headers: {
+            "content-type": "application/fhir+json",
+            authorization: "Bearer " + shl.managementToken
+          },
+          body: token
+        }
+      );
+
+      if (!uploaded.ok) {
+        throw new Error("The demo service could not host the encrypted summary (" + uploaded.status + ").");
+      }
+
+      var payload = {
+        url: "https://api.vaxx.link/api/shl/" + shl.id,
+        key: key,
+        label: "Patient Summary & Implants"
+      };
+
+      var shlink = "shlink:/" + base64url(JSON.stringify(payload));
+      var viewer = "https://viewer.tcpdev.org/shlink.html#" + shlink;
+
+      var box = document.getElementById("share-link");
+      box.value = viewer;
+      box.hidden = false;
+      document.getElementById("share-actions").hidden = false;
+
+      drawQr(viewer);
+      document.getElementById("qr-caption").hidden = false;
+      status.textContent = "Your encrypted health link is ready. Scan the QR code or copy the link.";
+    }
+
+    function drawQr(text) {
+      var holder = document.getElementById("qr");
+      holder.hidden = false;
+      holder.textContent = "";
+
+      new QRCode(holder, {
+        text: text,
+        width: 240,
+        height: 240,
+        correctLevel: QRCode.CorrectLevel.L
+      });
+    }
+
+    function ipsBundle(data) {
+      var patient = JSON.parse(JSON.stringify(data.patient));
+      var observations = data.observations.map(function (item) {
+        var observation = JSON.parse(JSON.stringify(item));
+        if (observation.subject && observation.subject.reference
+          && observation.subject.reference.indexOf("Patient/") === 0) {
+          observation.subject.reference = "urn:uuid:" + patient.id;
+        }
+        return observation;
+      });
+
+      var devices = (data.devices || []).map(function (item) {
+        var device = JSON.parse(JSON.stringify(item));
+        if (device.patient && device.patient.reference
+          && device.patient.reference.indexOf("Patient/") === 0) {
+          device.patient.reference = "urn:uuid:" + patient.id;
+        }
+        return device;
+      });
+
+      var patientEntry = entry(patient);
+      var observationEntries = observations.map(entry);
+      var deviceEntries = devices.map(entry);
+
+      var composition = {
+        resourceType: "Composition",
+        status: "final",
+        type: loinc("60591-5", "Patient summary Document"),
+        subject: { reference: patientEntry.fullUrl },
+        date: new Date().toISOString(),
+        title: "Patient Summary & Implant Card",
+        author: [{ display: "SMART Patient Implant App" }],
+        section: [
+          section("Medical Devices", "46264-8", deviceEntries),
+          section("Results", "30954-2", observationEntries)
+        ]
+      };
+
+      var entries = [entry(composition), patientEntry]
+        .concat(deviceEntries)
+        .concat(observationEntries);
+
+      return {
+        resourceType: "Bundle",
+        type: "document",
+        timestamp: new Date().toISOString(),
+        entry: entries
+      };
+    }
+
+    function entry(resource) {
+      if (!resource.id) resource.id = crypto.randomUUID();
+      return {
+        fullUrl: "urn:uuid:" + resource.id,
+        resource: resource
+      };
+    }
+
+    function section(title, code, entries) {
+      var result = { title: title, code: loinc(code, title) };
+      if (entries.length) {
+        result.entry = entries.map(function (item) {
+          return { reference: item.fullUrl };
+        });
+      } else {
+        result.emptyReason = { text: "No information available" };
+      }
+      return result;
+    }
+
+    function loinc(code, display) {
+      return {
+        coding: [{
+          system: "http://loinc.org",
+          code: code,
+          display: display
+        }]
+      };
+    }
+
+    function base64url(value) {
+      var bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
+      var binary = "";
+      bytes.forEach(function (byte) {
+        binary += String.fromCharCode(byte);
+      });
+      return btoa(binary)
+        .replace(/=+$/g, "")
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_");
+    }
+
+    function showObservationError(error) {
+      var node = document.getElementById("observation-error");
+      node.hidden = false;
+      node.textContent = "We couldn't load recent results. Your patient information is still available. "
+        + ((error && error.message) || "Please try signing in again.");
+    }
+
+    function showDeviceError(error) {
+      var node = document.getElementById("device-error");
+      node.hidden = false;
+      node.textContent = "We couldn't load implanted device records. "
+        + ((error && error.message) || "Please verify your sandbox scopes.");
+    }
+
+    function showPageError(error) {
+      var node = document.getElementById("page-error");
+      node.hidden = false;
+      node.textContent = "We couldn't load your patient record. "
+        + ((error && error.message) || "Please try signing in again.");
+    }
+  </script>
+</body>
+</html>
