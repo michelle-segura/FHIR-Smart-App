@@ -774,7 +774,7 @@
             code: "14106009",
             display: "Cardiac pacemaker"
           }],
-          text: "Dual-chamber cardiac pacemaker"
+          text: "Cardiac Pacemaker"
         },
         safety: [{ text: "MR Conditional (1.5T / 3.0T)" }],
         note: [{ text: "Implanted in left pectoral pocket. Synthetic demo record." }],
@@ -801,9 +801,9 @@
           coding: [{
             system: "http://snomed.info/sct",
             code: "14106009",
-            display: "Azure XT DR MRI SureScan Pacemaker — Dual-chamber cardiac pacemaker"
+            display: "Cardiac Pacemaker"
           }],
-          text: "Azure XT DR MRI SureScan Pacemaker — Dual-chamber cardiac pacemaker"
+          text: "Cardiac Pacemaker"
         },
         patient: { reference: "Patient/" + summaryData.patient.id }
       };
@@ -1436,7 +1436,7 @@ function ipsBundle(data) {
           div: deviceSummaryLines.length
             ? "<div xmlns=\"http://www.w3.org/1999/xhtml\"><table><thead><tr><th>Device Name</th><th>Implant Type</th></tr></thead><tbody>"
               + deviceSummaryLines.join("") + "</tbody></table></div>"
-            : "<div xmlns=\"http://www.w3.org/1999/xhtml\">N/A — No medical devices recorded.</div>"
+            : "<div xmlns=\"http://www.w3.org/1999/xhtml\">No medical devices recorded.</div>"
         }
       };
 
@@ -1447,7 +1447,7 @@ function ipsBundle(data) {
         subject: { reference: patientEntry.fullUrl },
         date: new Date().toISOString(),
         title: "Patient Summary",
-        author: [{ display: "SMART Patient Implant App" }],
+        author: [{ display: "SMART Patient App" }],
         section: [
           devicesSection,
           section("Results", "30954-2", observationEntries)
