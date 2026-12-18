@@ -580,7 +580,7 @@
           <h2 id="implants-heading">Implanted devices (Digital Implant Card)</h2>
           <button class="button secondary" id="load-demo-implant" type="button" hidden>Load synthetic demo implant</button>
         </div>
-        <p id="implant-empty-state" class="muted" hidden>No implanted devices were found in this FHIR sandbox record. If you are expecting an implant card, ask your care team to verify your record—do not assume no implants are present.</p>
+        <p id="implant-empty-state" class="muted" hidden>No implanted devices were found. If you are expecting an implant card, ask your care team to verify your record.</p>
         <div id="implants-list"></div>
         <p id="device-error" class="status error" role="alert" hidden></p>
       </section>
@@ -1408,7 +1408,7 @@
       });
     }
 
-    function ipsBundle(data) {
+function ipsBundle(data) {
       var patient = JSON.parse(JSON.stringify(data.patient));
       var patientEntry = entry(patient);
 
@@ -1422,59 +1422,23 @@
       });
       var observationEntries = observations.map(entry);
 
-      var deviceEntries = [];
-      var deviceUseEntries = [];
-
-      (data.devices || []).forEach(function (item) {
-        var device = JSON.parse(JSON.stringify(item));
-        if (device.patient && device.patient.reference
-          && device.patient.reference.indexOf("Patient/") === 0) {
-          device.patient.reference = patientEntry.fullUrl;
-        }
-
-        var deviceName = (device.deviceName && device.deviceName[0] && device.deviceName[0].name) || "";
-        var deviceType = (device.type && (device.type.text || (device.type.coding && device.type.coding[0] && device.type.coding[0].display))) || "";
-        var labelText = (deviceName && deviceType && deviceType.indexOf(deviceName) === -1)
-          ? deviceName + " — " + deviceType
-          : (deviceType || deviceName || "Implanted Device");
-
-        // Ensure the Device itself exposes the combined label
-        device.type = {
-          coding: [{
-            system: "http://snomed.info/sct",
-            code: "14106009",
-            display: labelText
-          }],
-          text: labelText
-        };
-        device.text = {
-          status: "generated",
-          div: "<div xmlns=\"http://www.w3.org/1999/xhtml\">" + escapeXml(labelText) + "</div>"
-        };
-
-        var dEntry = entry(device);
-        deviceEntries.push(dEntry);
-
-        var useStatement = {
-          resourceType: "DeviceUseStatement",
-          id: "dus-" + device.id,
-          status: "active",
-          subject: { reference: patientEntry.fullUrl },
-          device: {
-            reference: dEntry.fullUrl,
-            display: labelText
-          },
-          text: {
-            status: "generated",
-            div: "<div xmlns=\"http://www.w3.org/1999/xhtml\"><strong>Device Name:</strong> "
-              + escapeXml(deviceName || labelText)
-              + " | <strong>Implant Type:</strong> "
-              + escapeXml(deviceType || "Medical implant")
-              + "</div>"
-          }
-        };
-        deviceUseEntries.push(entry(useStatement));
+      var deviceSummaryLines = (data.devices || []).map(function (item) {
+        var deviceName = (item.deviceName && item.deviceName[0] && item.deviceName[0].name) || "";
+        var deviceType = (item.type && (item.type.text || (item.type.coding && item.type.coding[0] && item.type.coding[0].display))) || "";
+        return "<tr><td>" + escapeXml(deviceName || "Not recorded") + "</td><td>" + escapeXml(deviceType || "Medical implant") + "</td></tr>";
       });
+
+      var devicesSection = {
+        title: "Medical Devices",
+        code: loinc("46264-8", "Medical Devices"),
+        text: {
+          status: "generated",
+          div: deviceSummaryLines.length
+            ? "<div xmlns=\"http://www.w3.org/1999/xhtml\"><table><thead><tr><th>Device Name</th><th>Implant Type</th></tr></thead><tbody>"
+              + deviceSummaryLines.join("") + "</tbody></table></div>"
+            : "<div xmlns=\"http://www.w3.org/1999/xhtml\">N/A — No medical devices recorded.</div>"
+        }
+      };
 
       var composition = {
         resourceType: "Composition",
@@ -1485,14 +1449,12 @@
         title: "Patient Summary",
         author: [{ display: "SMART Patient Implant App" }],
         section: [
-          section("Medical Devices", "46264-8", deviceUseEntries),
+          devicesSection,
           section("Results", "30954-2", observationEntries)
         ]
       };
 
       var entries = [entry(composition), patientEntry]
-        .concat(deviceUseEntries)
-        .concat(deviceEntries)
         .concat(observationEntries);
 
       return {
