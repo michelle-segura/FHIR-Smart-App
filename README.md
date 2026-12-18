@@ -34,9 +34,9 @@ A patient-facing SMART on FHIR app that allows patients to view their demographi
   - Added FHIR `Device` and `Procedure` retrieval to build a **Digital Implant Card** section.
   - Added filtering (`filterMedicalImplants()`) to exclude non-medical consumer electronics (such as monitors, televisions, and webcams) that appear in some public sandbox records.
   - Added a **Load synthetic demo implant** button that populates a realistic fictional Medtronic pacemaker for demonstration purposes and resets any previously generated QR code so the patient's health summary stays in sync.
-  - Built a realistic **Simulated Implant Card** modal styled as a physical wallet card, complete with **UDI**, color-coded **MRI Safety Status** badges, **Date implanted**, **Implanting physician**, **Body location**, a **Manufacturer Website** lookup button, **Print card** support (`@media print`), and a QR code.
-  - Implemented client-side URL-hash routing (`#card=...`) so scanning an implant card QR code on another device immediately opens a standalone, printable card view without requiring sign-in.
-  - Customized the **International Patient Summary (IPS)** `Composition` narrative so the **Medical Devices** section renders a clean **Device Name** and **Implant Type** table (or plain text `"No medical devices recorded."` when empty) rather than defaulting to extra viewer columns (`Subject`, `Timing`, `Source`, `Body site`) or broken narrative links.
+  - Built a realistic **Simulated Implant Card** modal styled as a physical wallet card, complete with **UDI** (Unique Device Identifier), color-coded **MRI Safety Status** badges, **Date implanted**, **Implanting physician**, **Body location**, a **Manufacturer Website** lookup button, and a QR code.
+  - Implemented a feature that allows someone to scan an implant card's QR code and immediately view on another device.
+  - Customized the **International Patient Summary (IPS)** so the **Medical Devices** section creates a **Device Name** and **Implant Type** table (or plain text `"No medical devices recorded."` when empty) rather than defaulting to extra viewer columns (`Subject`, `Timing`, `Source`, `Body site`) or broken narrative links.
 
 ### Requirement 2: FHIR data retrieval and use
 - **Resources retrieved:**
@@ -66,14 +66,14 @@ A patient-facing SMART on FHIR app that allows patients to view their demographi
 - **Communicating limitations:** Both the on-screen wallet card modal and the SMART Health Link section include clear notices stating that the data is for **sandbox/demo use only**, that the simulated card must be verified against official manufacturer labeling, and that the shared link is hosted on a public third-party demo service.
 
 ### Requirement 5: Responsible development
-- **Synthetic data only:** Designed and tested strictly against the public SMART Health IT R4 sandbox and a clearly labeled synthetic demo implant (`DEMO-SN-884210`). Users are warned not to enter real patient information.
-- **Secret protection:** As a static client-side GitHub Pages application, no client secrets, API keys, or private credentials are stored in the repository. Patient Summary bundles are encrypted in the browser with a randomly generated 256-bit key (`A256GCM`) before being uploaded to the demo SHL host (`api.vaxx.link`).
-- **Implementation limitations:**
+- **Synthetic data only:** Designed and tested strictly against the public SMART Health IT R4 sandbox and a clearly labeled synthetic demo implant. Real patient information should not be entered.
+- **Secret protection:** No client secrets, API keys, or private credentials are stored in the repository. Patient Summary bundles are encrypted in the browser with a randomly generated key (`A256GCM`) before being uploaded to the demo SHL host (`api.vaxx.link`).
+- **Limitations:**
   - The shared **Implant Card QR code** (`#card=...`) encodes card data in the URL fragment so another device can view/print it without a backend server; this is convenient for demo purposes but should not be used with real PHI.
   - Non-medical device filtering uses a keyword exclusion list tailored to common sandbox test devices rather than a full clinical UDI/GMDN database lookup.
   - Relies on external public demo services (`api.vaxx.link` and `viewer.tcpdev.org`) for SMART Health Link hosting and viewing.
 
 ### Requirement 6: "Kill the Clipboard" feature
-- **Feature:** The app enables patients to share both their **Medical Implant ID Card** and their **International Patient Summary (IPS)** digitally via scannable QR codes rather than filling out paper forms or relying on memory at check-in.
-  - **Patient Summary SHL QR Code:** Encrypts the patient's demographics, observations, and implant name/type into a standards-based SMART Health Link (`shlink:/...`) that clinicians can scan directly in a compatible viewer.
-  - **Digital Implant Card QR Code:** Generates a QR code right on the card that opens a standalone, print-ready copy on another device so the patient or clinician can view it immediately.
+- **Feature:** The app allows patients to digitally share their Medical Implant ID Card and International Patient Summary (IPS) using scannable QR codes. This reduces the need to fill out paper forms or rely on memory when checking in.
+  - **Patient Summary SHL QR Code:** Creates a standards-based SMART Health Link that securely shares the patient's demographics, observations, and implant information. Clinicians can scan the QR code using another device to access the information.
+  - **Digital Implant Card QR Code:** Adds a QR code directly to the implant card. Scanning it on another device opens a separate, print-ready version of the card that patients or clinicians can view.
