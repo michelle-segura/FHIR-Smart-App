@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sign in | SMART Patient Implant App</title>
+  <!-- Load the FHIR client library to communicate with FHIR server and perform SMART on FHIR authorization for OAuth 2.0 -->
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
 </head>
 <body>
@@ -13,6 +14,7 @@
     <p id="error"></p>
   </main>
   <script>
+    // SMART sandbox configuration. Patient-standalone launch type
     var launchOptions = [
       3, "", "", "AUTO",
       0, 0, 0,
