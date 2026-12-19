@@ -920,55 +920,72 @@ if (location.hash && location.hash.indexOf("#card=") === 0) {
       });
     }
 
+    // Filters out non-medical electronics so they do not appear in the implant section.
     function filterMedicalImplants(devices) {
+      // List of words that are non-medical electronics. These are excluded from the Device results.
       var excludedTerms = [
         "television", "tv", "monitor", "webcam", "desktop",
         "laptop", "computer", "phone", "smartphone", "tablet",
         "keyboard", "mouse", "printer", "camera", "screen", "display"
       ];
 
+      // Goes through each Device resource in the array.
       return (devices || []).filter(function (device) {
+        // Gets the device name and type. Combines the name and type into one string 
         var name = (device.deviceName && device.deviceName[0] && device.deviceName[0].name) || "";
         var typeText = (device.type && (device.type.text || (device.type.coding && device.type.coding[0] && device.type.coding[0].display))) || "";
         var combined = (name + " " + typeText).toLowerCase();
 
-        // Exclude obvious non-medical consumer electronics
+        // Excludes non-medical electronics
         var isExcluded = excludedTerms.some(function (term) {
           return combined.indexOf(term) !== -1;
         });
+
+        // Keeps the device only if it was not excluded. 
         return !isExcluded;
       });
     }
 
+    // Retrieves and filters the Device resource data.
     function loadDevices(client, patientId) {
+      // Build a FHIR search request for Device resources associated with the selected patient. 
       var query = "Device?patient=" + encodeURIComponent(patientId) + "&_count=50";
+      // Send the request to the FHIR server
       return client.request(query).then(function (bundle) {
         var allDevices = ((bundle && bundle.entry) || [])
+          // Get the resource from each entry
           .map(function (entry) { return entry.resource; })
+          // Keep only valid device resources
           .filter(function (resource) {
             return resource && resource.resourceType === "Device";
           });
+        // Use filter function to filter out non-medical devices
         return filterMedicalImplants(allDevices);
       });
     }
 
     function loadProcedures(client, patientId) {
+      // Search for Procedure resources associated with the patient
       var query = "Procedure?patient=" + encodeURIComponent(patientId) + "&_count=50";
+      // Send the request to the FHIR server
       return client.request(query).then(function (bundle) {
         return ((bundle && bundle.entry) || [])
           .map(function (entry) { return entry.resource; })
+          // Keep only Procedure resources
           .filter(function (resource) {
             return resource && resource.resourceType === "Procedure";
           });
       });
     }
-
+    
+    // Creates the Digital Medical Implant Card
     function openSimulatedImplantCard(details, overrideName, overrideDob) {
+      // Get patient name and DOB
       var patientName = overrideName || (summaryData && summaryData.patient ? formatName(summaryData.patient) : "Not recorded");
       var patientDob = overrideDob || (summaryData && summaryData.patient && summaryData.patient.birthDate
         ? summaryData.patient.birthDate
         : "Not recorded");
-
+      // Fill implant card with the following information
       document.getElementById("card-patient-name").textContent = patientName;
       document.getElementById("card-patient-dob").textContent = patientDob;
       document.getElementById("card-make").textContent = details.type && details.type !== "Not recorded"
@@ -981,12 +998,12 @@ if (location.hash && location.hash.indexOf("#card=") === 0) {
       document.getElementById("card-udi").textContent = details.udi;
       document.getElementById("card-physician").textContent = details.physician;
       document.getElementById("card-location").textContent = details.bodySite;
-
+      
       var mriText = document.getElementById("card-mri-text");
       var mriPill = document.getElementById("card-mri-pill");
       mriText.textContent = details.mriStatus;
       mriPill.className = "mri-pill";
-
+      // How to display the MRI safety status
       var lowerMri = (details.mriStatus || "").toLowerCase();
       if (lowerMri.indexOf("conditional") !== -1) {
         mriPill.textContent = "MR Conditional";
@@ -1001,6 +1018,7 @@ if (location.hash && location.hash.indexOf("#card=") === 0) {
         mriPill.textContent = "Unverified";
       }
 
+      // All the data we want to put into the implant card in a single object to encyrpt later
       var cardPayload = {
         patientName: patientName,
         patientDob: patientDob,
@@ -1021,7 +1039,8 @@ if (location.hash && location.hash.indexOf("#card=") === 0) {
 var cardQrHolder = document.getElementById("card-qr");
 cardQrHolder.textContent = "Generating encrypted QR code...";
 
-createEncryptedImplantCardLink(cardPayload)
+createEncryptedImplantCardLink(cardPayload) //encrypts the information and creates a shareable link
+  // Generate the QR code and display the card
   .then(function (cardUrl) {
     cardQrHolder.textContent = "";
 
@@ -1036,7 +1055,7 @@ createEncryptedImplantCardLink(cardPayload)
     console.error("Could not create encrypted implant card:", error);
     cardQrHolder.textContent = "Unable to generate QR code.";
   });
-
+      // Lets patient see the card
       var modal = document.getElementById("implant-card-modal");
       if (!document.body.classList.contains("print-card-only")) {
         if (typeof modal.showModal === "function") {
@@ -1047,18 +1066,21 @@ createEncryptedImplantCardLink(cardPayload)
       }
     }
 
+    // Creates the implant card
     function showDevices(devices, procedures, isDemo) {
       var list = document.getElementById("implants-list");
       var empty = document.getElementById("implant-empty-state");
       var demoBtn = document.getElementById("load-demo-implant");
       list.textContent = "";
 
+      // If there are no devices display no implants message and synthetic demo buton
       if (!devices.length) {
         empty.hidden = false;
         demoBtn.hidden = false;
         return;
       }
 
+      // Creates an implant card for each device
       empty.hidden = true;
       devices.forEach(function (device) {
         var details = extractDeviceDetails(device, procedures);
@@ -1080,6 +1102,7 @@ createEncryptedImplantCardLink(cardPayload)
         header.appendChild(badge);
         card.appendChild(header);
 
+        // Display the device details
         var grid = document.createElement("dl");
         grid.className = "implant-grid";
         [
@@ -1104,6 +1127,7 @@ createEncryptedImplantCardLink(cardPayload)
         var actions = document.createElement("div");
         actions.className = "implant-actions";
 
+        // Creates a link to the manufacturer's website
         var mfrLink = document.createElement("a");
         mfrLink.className = "button";
         mfrLink.href = buildManufacturerUrl(details.manufacturer);
@@ -1111,6 +1135,7 @@ createEncryptedImplantCardLink(cardPayload)
         mfrLink.rel = "noopener noreferrer";
         mfrLink.textContent = "Manufacturer Website ↗";
 
+        // Opens the implant card by passing the details
         var simCardBtn = document.createElement("button");
         simCardBtn.className = "button secondary";
         simCardBtn.type = "button";
@@ -1126,21 +1151,24 @@ createEncryptedImplantCardLink(cardPayload)
       });
     }
 
+    // Gather information from the FHIR Device and Procedure resources
     function extractDeviceDetails(device, procedures) {
+      // Get the device name
       var make = "Not recorded";
       if (Array.isArray(device.deviceName) && device.deviceName.length) {
         make = device.deviceName[0].name || make;
       }
-
+      // Get the device type
       var type = "Not recorded";
       if (device.type && (device.type.text || (device.type.coding && device.type.coding[0]))) {
         type = device.type.text || device.type.coding[0].display || type;
       }
-
+      // Use the device type is the device name is misssing
       if (make === "Not recorded" && type !== "Not recorded") {
         make = type;
       }
 
+      // Gets more implant information
       var manufacturer = device.manufacturer || "Not recorded";
       var model = device.modelNumber || "Not recorded";
       var serialNumber = device.serialNumber || "Not recorded";
@@ -1198,6 +1226,7 @@ createEncryptedImplantCardLink(cardPayload)
       };
     }
 
+    // Provides link t othe manufaturer's website
     function buildManufacturerUrl(manufacturer) {
       var key = (manufacturer || "").toLowerCase();
       for (var name in MANUFACTURER_URLS) {
@@ -1456,9 +1485,10 @@ createEncryptedImplantCardLink(cardPayload)
     }
 
 function ipsBundle(data) {
+      // Prepares patient resource to be included in the Bundle
       var patient = JSON.parse(JSON.stringify(data.patient));
       var patientEntry = entry(patient);
-
+      // Prepare Observation resource (if it exists)
       var observations = (data.observations || []).map(function (item) {
         var observation = JSON.parse(JSON.stringify(item));
         if (observation.subject && observation.subject.reference
@@ -1486,16 +1516,16 @@ function ipsBundle(data) {
             : "<div xmlns=\"http://www.w3.org/1999/xhtml\">No medical devices recorded.</div>"
         }
       };
-
+    // Documents organization structure
       var composition = {
         resourceType: "Composition",
-        status: "final",
-        type: loinc("60591-5", "Patient summary Document"),
-        subject: { reference: patientEntry.fullUrl },
-        date: new Date().toISOString(),
-        title: "Patient Summary",
+        status: "final", //documents status
+        type: loinc("60591-5", "Patient summary Document"), //type of document
+        subject: { reference: patientEntry.fullUrl }, //identifies patient
+        date: new Date().toISOString(), //date the document was assembled
+        title: "Patient Summary", 
         author: [{ display: "SMART Patient App" }],
-        section: [
+        section: [ //organizes document into sections
           devicesSection,
           section("Results", "30954-2", observationEntries)
         ]
