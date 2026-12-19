@@ -2,7 +2,7 @@
 
 A patient-facing SMART on FHIR app that allows patients to view their demographics, recent health observations, and implanted medical devices. The app creates a realistic **Digital Medical Implant Card** (with a scannable QR code and a link to manufacturers website) and generates an encrypted **SMART Health Link (IPS Bundle)** to share with healthcare professionals.
 
-- App: https: https://michelle-segura.github.io/FHIR-Smart-App/launch.html
+- App: https://michelle-segura.github.io/FHIR-Smart-App/launch.html
 - Repository: https://github.com/michelle-segura/FHIR-Smart-App
 
 ## Launch Instructions
@@ -40,25 +40,26 @@ A patient-facing SMART on FHIR app that allows patients to view their demographi
 
 ### Requirement 2: FHIR data retrieval and use
 - **Resources retrieved:**
-  - `Patient`: Read via `client.patient.read()` for full name, gender, birth date, and calculated age.
-  - `Observation`: Queried via `Observation?patient={id}&code=...&_count=100` using LOINC codes for Height (`8302-2`), Weight (`29463-7`), Blood Pressure panel (`85354-9`) and components (`8480-6`, `8462-4`), HDL cholesterol (`2085-9`), and LDL cholesterol (`13457-7`).
-  - `Device`: Queried via `Device?patient={id}&_count=50` and filtered to exclude non-medical consumer electronics.
-  - `Procedure`: Queried via `Procedure?patient={id}&_count=50` to link implant procedure dates, body sites, and performing physicians back to each `Device` via `Procedure.focalDevice.manipulated.reference`.
+  - `Patient`: Retrieved using `client.patient.read()` to obtain the patient's name, gender, birth date, and calculated age.
+  - `Observation`: Queried using `Observation?patient={id}&code=...&_count=100` using LOINC codes for Height (`8302-2`), Weight (`29463-7`), Blood Pressure panel (`85354-9`) and components (`8480-6`, `8462-4`), HDL cholesterol (`2085-9`), and LDL cholesterol (`13457-7`).
+  - `Device`: Queried using `Device?patient={id}&_count=50` and filtered to exclude non-medical consumer electronics.
+  - `Procedure`: Queried using `Procedure?patient={id}&_count=50` to link implant procedure dates, body sites, and performing physicians back to each `Device` via `Procedure.focalDevice.manipulated.reference`.
 - **How the returned data is used:**
   - Populates the on-screen patient profile, latest measurements table, and implant cards.
   - Builds a client-side FHIR `Bundle` (`type: "document"`) representing an International Patient Summary (IPS), since the SMART Health IT R4 sandbox does not implement `Patient/$summary`.
   - When a synthetic demo implant is loaded, the full device details are used for the on-screen card and printable wallet card, while only the **Device Name** and **Implant Type** (e.g., `Cardiac Pacemaker`) are included in the shared Patient Summary narrative table.
 
 ### Requirement 3: SMART workflow and settings
-- **Authorization workflow:** Uses the **SMART on FHIR Standalone Launch** with OAuth2/PKCE (handled by `fhirclient.js` v3.0.1 loaded via CDN).
+- **Authorization workflow:** Uses the **SMART on FHIR Standalone Launch** with OAuth 2.0 Authorization Code Flow and PKCE, supported by fhirclient.js v3.0.1.
   1. `launch.html` initiates authorization via `FHIR.oauth2.authorize()`.
   2. The patient selects a test record and grants scopes in the SMART Health IT R4 sandbox.
   3. The sandbox redirects back to `index.html` with an authorization code.
-  4. `index.html` calls `FHIR.oauth2.ready()` to exchange the code for an access token and query the FHIR R4 API.
+  4. `index.html` calls `FHIR.oauth2.ready()` to complete the authorization process and obtain an access token.
+  5. The app uses the authorized SMART client to retrieve FHIR R4 Patient, Observation, Device, and Procedure resources.
 - **Libraries used (CDN):**
-  - `fhirclient@3.0.1` — SMART on FHIR OAuth2 and API client.
-  - `qrcodejs@1.0.0` — Client-side QR code generation for both the Simulated Implant Card and the SMART Health Link.
-  - `jose@4.15.5` — Client-side `A256GCM` encryption for SMART Health Link payloads.
+  - `fhirclient@3.0.1` — Handles SMART on FHIR authorization, OAuth 2.0, and FHIR API requests.
+  - `qrcodejs@1.0.0` — Generates QR codes for the Digital Implant Card and SMART Health Link.
+  - `jose@4.15.5` — Provides client-side encryption for SMART Health Link data using AES-256-GCM (A256GCM).
 
 ### Requirement 4: Accurate and understandable information
 - **Clear presentation:** Organizes data into scannable cards and tables with plain-language labels, color-coded MRI safety pills (`MR Safe`, `MR Conditional`, `MR Unsafe`, `Unverified`), and dual-unit height display (`ft/in` and `cm`).
@@ -67,10 +68,10 @@ A patient-facing SMART on FHIR app that allows patients to view their demographi
 
 ### Requirement 5: Responsible development
 - **Synthetic data only:** The app was developed and tested using the public SMART Health IT R4 sandbox and simulated implant information. No real patient information should be entered or used for demonstrations.
-- **Secret protection:** The Patient Summary is encrypted in the browser using a randomly generated key before being uploaded to the SMART Health Link demo service. No static client secrets or API keys are included in the application code.
+- **Secret protection:** The Patient Summary and Digital Implant Card use AES-256-GCM encryption. The app generates random encryption keys in the browser to encrypt the information before creating shareable QR codes. No static client secrets or API keys are included in the application code. However, the encryption key is included in the Implant Card QR code so another device can decrypt and display the card.
 - **Limitations:**
-  - The Implant Card QR code stores card information in the URL so another device can open and print the card. This information is encoded, but not encrypted, so the feature should only be used with fictional demo data.
-  - Medical device filtering currently uses a keyword list to exclude common non-medical electronics rather than a comprehensive medical device terminology database.
+  - The Implant Card QR code contains both the encrypted card information and its decryption key. Anyone with access to the complete QR code can decrypt the information. Therefore, this feature is intended for demonstration with synthetic data only.
+  - Medical device filtering currently uses a keyword exclusion list to identify common non-medical electronics rather than a comprehensive medical device terminology database.
   - Patient Summary sharing relies on external demo services for hosting and viewing SMART Health Links.
 
 ### Requirement 6: "Kill the Clipboard" feature
