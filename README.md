@@ -66,12 +66,12 @@ A patient-facing SMART on FHIR app that allows patients to view their demographi
 - **Communicating limitations:** Both the on-screen wallet card modal and the SMART Health Link section include clear notices stating that the data is for **sandbox/demo use only**, that the simulated card must be verified against official manufacturer labeling, and that the shared link is hosted on a public third-party demo service.
 
 ### Requirement 5: Responsible development
-- **Synthetic data only:** Designed and tested strictly against the public SMART Health IT R4 sandbox and a clearly labeled synthetic demo implant. Real patient information should not be entered.
-- **Secret protection:** No client secrets, API keys, or private credentials are stored in the repository. Patient Summary bundles are encrypted in the browser with a randomly generated key (`A256GCM`) before being uploaded to the demo SHL host (`api.vaxx.link`).
+- **Synthetic data only:** The app was developed and tested using the public SMART Health IT R4 sandbox and simulated implant information. No real patient information should be entered or used for demonstrations.
+- **Secret protection:** The Patient Summary is encrypted in the browser using a randomly generated key before being uploaded to the SMART Health Link demo service. No static client secrets or API keys are included in the application code.
 - **Limitations:**
-  - The shared **Implant Card QR code** (`#card=...`) encodes card data in the URL fragment so another device can view/print it without a backend server; this is convenient for demo purposes but should not be used with real PHI.
-  - Non-medical device filtering uses a keyword exclusion list tailored to common sandbox test devices rather than a full clinical UDI/GMDN database lookup.
-  - Relies on external public demo services (`api.vaxx.link` and `viewer.tcpdev.org`) for SMART Health Link hosting and viewing.
+  - The Implant Card QR code stores card information in the URL so another device can open and print the card. This information is encoded, but not encrypted, so the feature should only be used with fictional demo data.
+  - Medical device filtering currently uses a keyword list to exclude common non-medical electronics rather than a comprehensive medical device terminology database.
+  - Patient Summary sharing relies on external demo services for hosting and viewing SMART Health Links.
 
 ### Requirement 6: "Kill the Clipboard" feature
 - **Feature:** The app allows patients to digitally share their Medical Implant ID Card and International Patient Summary (IPS) using scannable QR codes. This reduces the need to fill out paper forms or rely on memory when checking in.
