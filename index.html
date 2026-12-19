@@ -674,19 +674,57 @@
     var summaryData = null;
 
     // If another device opens a shared Implant Card QR link (#card=...), show the printable card directly.
-    if (location.hash && location.hash.indexOf("#card=") === 0) {
-      try {
-        var encodedCard = location.hash.slice(6);
-        var jsonStr = decodeURIComponent(escape(atob(encodedCard.replace(/-/g, "+").replace(/_/g, "/"))));
-        var sharedCard = JSON.parse(jsonStr);
-        window.addEventListener("DOMContentLoaded", function () {
-          document.body.classList.add("print-card-only");
-          openSimulatedImplantCard(sharedCard, sharedCard.patientName, sharedCard.patientDob);
-        });
-      } catch (e) {
-        console.error("Could not read shared implant card link:", e);
+    // Open an encrypted Implant Card QR link on another device.
+if (location.hash && location.hash.indexOf("#card=") === 0) {
+  window.addEventListener("DOMContentLoaded", async function () {
+    try {
+      var hashParams = new URLSearchParams(location.hash.slice(1));
+      var encryptedCard = hashParams.get("card");
+      var encodedKey = hashParams.get("key");
+
+      if (!encryptedCard || !encodedKey) {
+        throw new Error("The implant card link is incomplete.");
       }
+
+      var encryptedData = JSON.parse(
+        new TextDecoder().decode(base64urlToBytes(encryptedCard))
+      );
+
+      var key = await crypto.subtle.importKey(
+        "raw",
+        base64urlToBytes(encodedKey),
+        { name: "AES-GCM" },
+        false,
+        ["decrypt"]
+      );
+
+      var decryptedBytes = await crypto.subtle.decrypt(
+        {
+          name: "AES-GCM",
+          iv: base64urlToBytes(encryptedData.iv)
+        },
+        key,
+        base64urlToBytes(encryptedData.ciphertext)
+      );
+
+      var sharedCard = JSON.parse(
+        new TextDecoder().decode(decryptedBytes)
+      );
+
+      document.body.classList.add("print-card-only");
+      openSimulatedImplantCard(
+        sharedCard,
+        sharedCard.patientName,
+        sharedCard.patientDob
+      );
+
+    } catch (error) {
+      console.error("Could not open encrypted implant card:", error);
+      document.body.textContent =
+        "This implant card link is invalid or could not be decrypted.";
     }
+  });
+}
 
     var MANUFACTURER_URLS = {
       "medtronic": "https://www.medtronic.com",
@@ -979,16 +1017,25 @@
       };
 
       var baseUrl = location.origin + location.pathname;
-      var cardUrl = baseUrl + "#card=" + base64url(JSON.stringify(cardPayload));
 
-      var cardQrHolder = document.getElementById("card-qr");
-      cardQrHolder.textContent = "";
-      new QRCode(cardQrHolder, {
-        text: cardUrl,
-        width: 196,
-        height: 196,
-        correctLevel: QRCode.CorrectLevel.L
-      });
+var cardQrHolder = document.getElementById("card-qr");
+cardQrHolder.textContent = "Generating encrypted QR code...";
+
+createEncryptedImplantCardLink(cardPayload)
+  .then(function (cardUrl) {
+    cardQrHolder.textContent = "";
+
+    new QRCode(cardQrHolder, {
+      text: cardUrl,
+      width: 196,
+      height: 196,
+      correctLevel: QRCode.CorrectLevel.L
+    });
+  })
+  .catch(function (error) {
+    console.error("Could not create encrypted implant card:", error);
+    cardQrHolder.textContent = "Unable to generate QR code.";
+  });
 
       var modal = document.getElementById("implant-card-modal");
       if (!document.body.classList.contains("print-card-only")) {
@@ -1521,6 +1568,68 @@ function ipsBundle(data) {
         .replace(/\+/g, "-")
         .replace(/\//g, "_");
     }
+
+    async function createEncryptedImplantCardLink(cardPayload) {
+  // Generate a random 256-bit AES encryption key.
+  var rawKey = crypto.getRandomValues(new Uint8Array(32));
+
+  var key = await crypto.subtle.importKey(
+    "raw",
+    rawKey,
+    { name: "AES-GCM" },
+    false,
+    ["encrypt"]
+  );
+
+  // Generate a unique initialization vector.
+  var iv = crypto.getRandomValues(new Uint8Array(12));
+
+  // Encrypt the implant card information.
+  var encodedCard = new TextEncoder().encode(
+    JSON.stringify(cardPayload)
+  );
+
+  var ciphertext = await crypto.subtle.encrypt(
+    {
+      name: "AES-GCM",
+      iv: iv
+    },
+    key,
+    encodedCard
+  );
+
+  // Store the encrypted data and IV in the URL.
+  var encryptedPayload = {
+    iv: base64url(iv),
+    ciphertext: base64url(new Uint8Array(ciphertext))
+  };
+
+  var baseUrl = location.origin + location.pathname;
+
+  // The key is included in the QR link so another device can decrypt it.
+  return baseUrl
+    + "#card=" + base64url(JSON.stringify(encryptedPayload))
+    + "&key=" + base64url(rawKey);
+}
+
+function base64urlToBytes(value) {
+  var base64 = value
+    .replace(/-/g, "+")
+    .replace(/_/g, "/");
+
+  while (base64.length % 4) {
+    base64 += "=";
+  }
+
+  var binary = atob(base64);
+  var bytes = new Uint8Array(binary.length);
+
+  for (var i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+
+  return bytes;
+}
 
     function showObservationError(error) {
       var node = document.getElementById("observation-error");
