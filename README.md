@@ -50,16 +50,23 @@ A patient-facing SMART on FHIR app that allows patients to view their demographi
   - When a synthetic demo implant is loaded, the full device details are used for the on-screen card and printable wallet card, while only the **Device Name** and **Implant Type** (e.g., `Cardiac Pacemaker`) are included in the shared Patient Summary narrative table.
 
 ### Requirement 3: SMART workflow and settings
-- **Authorization workflow:** Uses the **SMART on FHIR Standalone Launch** with OAuth 2.0 Authorization Code Flow and PKCE, supported by fhirclient.js v3.0.1.
-  1. `launch.html` initiates authorization via `FHIR.oauth2.authorize()`.
-  2. The patient selects a test record and grants scopes in the SMART Health IT R4 sandbox.
-  3. The sandbox redirects back to `index.html` with an authorization code.
-  4. `index.html` calls `FHIR.oauth2.ready()` to complete the authorization process and obtain an access token.
-  5. The app uses the authorized SMART client to retrieve FHIR R4 Patient, Observation, Device, and Procedure resources.
-- **Libraries used (CDN):**
-  - `fhirclient@3.0.1` — Handles SMART on FHIR authorization, OAuth 2.0, and FHIR API requests.
-  - `qrcodejs@1.0.0` — Generates QR codes for the Digital Implant Card and SMART Health Link.
-  - `jose@4.15.5` — Provides client-side encryption for SMART Health Link data using AES-256-GCM (A256GCM).
+### Requirement 3: SMART on FHIR Workflow and Settings
+
+**Library:** [`fhirclient.js` 3.0.1](https://docs.smarthealthit.org/client-js/), loaded from jsDelivr.
+
+| **Component** | **In this app** |
+|---|---|
+| **Launch type** | **Standalone patient launch**, started when the patient opens `launch.html`. The SMART Health IT sandbox launch type is `3`, configured as the first value in the `launchOptions` array. This selects the patient-facing standalone launch configuration. The app requests patient context through the `launch/patient` scope. |
+| **FHIR server base URL (`iss`)** | `sandboxIss`, built as `https://launch.smarthealthit.org/v/r4/sim/{base64url-encoded launchOptions}/fhir`. The `launchOptions` array configures the SMART Health IT R4 sandbox simulation. `FHIR.oauth2.authorize()` uses the FHIR server's `/.well-known/smart-configuration` endpoint to discover the authorization and token endpoints. |
+| **Client ID** | `my_web_app`: identifies the application to the authorization server. It is a public client ID, not a client secret or access token. The application does not contain a client secret. |
+| **Scopes** | `launch/patient` requests the patient context for the standalone launch. `openid` requests OpenID Connect authentication, and `fhirUser` requests the authenticated user's FHIR identity. `patient/Patient.read`, `patient/Observation.read`, `patient/Device.read`, and `patient/Procedure.read` allow reading the patient and clinical information used by the application. `patient/AllergyIntolerance.read`, `patient/Condition.read`, `patient/MedicationRequest.read`, and `patient/Immunization.read` are also included in the requested permissions. These are read-only permissions. The authorization server determines which requested scopes are actually granted. |
+| **Redirect URI** | `index.html`, resolved by the library to `https://michelle-segura.github.io/FHIR-Smart-App/index.html`. After authorization, the browser returns to this page with the authorization response. It must match the registered redirect URI so the authorization code is returned to the correct application. |
+| **Starting authorization** | `launch.html` calls `FHIR.oauth2.authorize({ clientId: "my_web_app", scope: "...", redirectUri: "index.html", iss: sandboxIss })`. This starts the SMART authorization process. The library discovers the authorization endpoint, prepares the authorization request, and redirects the browser to the sandbox's authorization server. The workflow uses the authorization-code flow with PKCE, which protects the exchange without requiring a client secret in the browser. |
+| **Completing authorization** | `index.html` calls `FHIR.oauth2.ready()`. The library processes the authorization response, completes the authorization-code exchange at the token endpoint, and returns an authorized FHIR client. The resulting access token is used by the client when making authorized FHIR requests. For patient-specific requests, the application uses the patient context established during the standalone launch. |
+
+**Authorization flow:**
+
+`launch.html` → SMART Health IT R4 sandbox login and authorization → redirect to `index.html?code=…&state=…` → authorization code exchanged for an access token → authorized FHIR requests using the patient context.
 
 ### Requirement 4: Accurate and understandable information
 - **Clear presentation:** Organizes data into scannable cards and tables with plain-language labels, color-coded MRI safety pills (`MR Safe`, `MR Conditional`, `MR Unsafe`, `Unverified`), and dual-unit height display (`ft/in` and `cm`).
